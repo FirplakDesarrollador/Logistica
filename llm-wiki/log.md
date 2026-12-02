@@ -193,3 +193,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Tipos verificados: U_HoraCompOC smallint (HHMM), U_FechaRecepcionMcia datetime; script ajustado. Volumen: ~15.000 líneas (2025 y 2026).
 - Daniel: CERRADA = OC cerrada a mano en SAP por acuerdo con el proveedor.
+
+## [2026-12-02] migracion | vab-mp: endpoints programados; despliegue bloqueado por el estado de main en reporting-api
+
+- Contrato aprobado. Endpoints en reporting-api, rama proyecto/vab-mp (d212590).
+- main de reporting-api no compila y está detrás de deploy/2026-11-30 (15 commits). Pendiente decidir sobre qué rama se arma el paquete de despliegue.

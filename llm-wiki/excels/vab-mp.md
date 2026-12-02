@@ -167,7 +167,7 @@ V6 (muestra de 50 diferencias, 2026-12-02): todas explicadas por dos correccione
 - C1 no apareció en la muestra. Verificación sugerida a Daniel en SAP: OC 2024816 (cantidad recibida real) y OC 2024344 (fecha de la entrada).
 - **Verificación OC 2024816 en SAP (desarrollador, 2026-12-02):** línea 1 pedía 14.000 y línea 2 15.000 (`OpenQty` 0, cerradas). Entradas del 31/01/2025: 37369 **cancelada** (`CANCELED = Y`) por 14.000 y 15.000, y 37381 válida (`N`) por 14.000 y 15.000 (se registró, se canceló y se volvió a registrar). Recibido real = lo pedido; el original mostraba 28.000 y 30.000. **C2 confirmada.** Daniel recordaba «28 mil»: es el valor inflado que mostraba el Excel.
 
-## 6. Contrato del endpoint (propuesto, pendiente de aprobación)
+## 6. Contrato del endpoint (aprobado por el desarrollador el 2026-12-02)
 
 Repo `reporting-api`, rama `proyecto/vab-mp`. Mismo token (`REPORTING_API_TOKEN`), mismos errores (502 sin detalles internos) y variables nuevas `REPORT_VAB_MP_TABLE_SCHEMA=dbo`, `REPORT_VAB_MP_TABLE=Informe_vab_mp`, `REPORT_VAB_MP_HISTORY_TABLE=Informe_vab_mp_historial`.
 
@@ -215,3 +215,10 @@ Parámetros: `docEntry`, `lineNum` (obligatorios). Respuesta: `versions` (de la 
 Parámetros: `fechaDesde`, `fechaHasta` (obligatorios, por **fecha de entrega de la línea**), `proveedor` (opcional). Usa la **última versión** de cada línea en el historial, así incluye líneas que ya salieron de la foto actual (más de dos años). Respuesta: `rows` con `docEntry`, `lineNum`, `orderNumber`, `lineNumber`, `supplierCode`, `lineDueDate`, `lineStatus`, `lineCloseDate`, `quantity`, `received`, `state` (calculado con la misma regla) y `inCurrentSnapshot`. La app aplica los estados manuales y calcula las dos medidas (con y sin ediciones).
 
 Regla de cumplimiento propuesta (a confirmar con Daniel en las pantallas): `CUMPLIDA / (CUMPLIDA + INCUMPLIDA)` sobre las líneas con fecha de entrega en el periodo; CERRADA (por acuerdo) no cuenta en el denominador.
+
+## 7. Endpoints en reporting-api
+
+- Job  creado por el desarrollador (2026-12-02).
+- Código en la rama **** (commit , firmado Milton Rendón):  (módulo propio, como  y ), rutas en , variables  en  y documentación en el README.
+- **Bloqueo para desplegar (2026-12-02):**  de reporting-api **no compila** (23 errores: faltan en  los tipos de PKT y Semáforo) y le faltan 15 commits que sí están en  (estados financieros, NS plantas, refresco de facturación).  compila sin errores y parece ser lo desplegado. Un  armado desde  quitaría esas funciones del servidor. Sobre , el commit del VAB MP tiene conflictos simples (listas de rutas, README, .env.example). Pendiente: decisión del desarrollador sobre la base del despliegue.
+- Aparte (no es de este proyecto): en , la ruta  no está en la validación de rutas y respondería 404.
