@@ -70,8 +70,64 @@ Resueltas (desarrollador, 2026-12-02):
 6. Actualización desde SAP: todos los días a las 11:30 a. m. (Colombia).
 10. Commits en reporting-api firmados como **Milton Rendón <milton.rendon@firplak.com>** (configuración local de ese repo).
 
-11. **Rango:** «los últimos dos años en curso» (2026-12-02). Interpretación por confirmar: desde el 1 de enero del año anterior hasta hoy, por fecha de entrega de la OC.
+11. **Rango:** «los últimos dos años en curso» (2026-12-02). Confirmado: **año anterior y año actual completos** (hoy 01/01/2025–31/12/2026; en 2027 será 2026–2027), por fecha de entrega de la OC (`DocDueDate`).
 12. **Proveedores PE (extranjeros) excluidos**, como el query (2026-12-02).
-13. **Reglas de estado aprobadas por Daniel Alfonso Cortés** (2026-12-02), según la lectura de la fórmula: PENDIENTE TOTAL/PARCIAL y ATRASADA TOTAL/PARCIAL para líneas abiertas (nada o parte recibida; fecha de entrega por llegar o vencida); CUMPLIDA e INCUMPLIDA para líneas cerradas. Por precisar: el criterio exacto de INCUMPLIDA y qué hacer con CERRADA/REVISAR.
+13. **Reglas de estado aprobadas por Daniel Alfonso Cortés** (2026-12-02), según la lectura de la fórmula: PENDIENTE TOTAL/PARCIAL y ATRASADA TOTAL/PARCIAL para líneas abiertas (nada o parte recibida; fecha de entrega por llegar o vencida); CUMPLIDA e INCUMPLIDA para líneas cerradas. INCUMPLIDA = línea cerrada **después** de la fecha de entrega (aunque haya llegado todo). **CERRADA y REVISAR se conservan** como estados (decisión del desarrollador): una línea puede estar cerrada sin ser cumplida ni incumplida.
 
-Abiertas: precisiones de 11 y 13, y las observaciones técnicas del query (sección 2). (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+14. **Query:** se corrigen en la versión del SP las observaciones técnicas de la sección 2 y, en la validación, se muestran las diferencias contra el query original para que Daniel decida con números. El original queda intacto en `fuentes/`.
+
+Abiertas: aprobación del diseño (sección 4). (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+
+## 4. Diseño propuesto (pendiente de aprobación)
+
+```text
+SAP FIRPLAK_SA ──(job diario 11:30, SP)──► Planos_Symphony.dbo.Informe_vab_mp            foto actual
+                                        └► Planos_Symphony.dbo.Informe_vab_mp_historial  versiones (solo cambios)
+reporting-api (rama proyecto/vab-mp) ──► GET /api/v1/vab-mp            (líneas actuales)
+                                     └► GET /api/v1/vab-mp/historial  (versiones de una línea / cumplimiento)
+Supabase logistica (ediciones) ─┐
+                                ├─► app Logística (servidor) une SAP + ediciones ─► pantalla
+proxy src/app/api/vab-mp ───────┘
+```
+
+### 4.1 SQL Server (lo ejecuta el desarrollador)
+
+| Pieza | Diseño |
+|---|---|
+| `dbo.Informe_vab_mp` | **Una fila por línea de OC** (`DocEntry`, `LineNum`). Columnas del query + `DocEntry`, `LineNum`, `CntctCode` (para editar el correo por contacto), `FechaCarga`. Sin proveedores `PE%`; OC con `DocDueDate` entre el 1 de enero del año anterior y el 31 de diciembre del año actual. Correos del proveedor y del contacto calculados en el SP. |
+| `dbo.Informe_vab_mp_historial` | **Una fila por versión** de cada línea: mismas columnas + `ValidoDesde`, `ValidoHasta` (nula = versión vigente) y `TipoCambio` (`ALTA`, `CAMBIO`, `SALE_DEL_RANGO`). Se inserta solo si cambió algo (comparación por huella `HASHBYTES` de las columnas de datos). Nunca se borra. |
+| `dbo.sp_Actualizar_Informe_vab_mp` | Arma el resultado en una tabla de carga, compara contra la versión vigente, cierra las versiones que cambiaron y abre las nuevas, e intercambia la foto actual sin dejar la API con la tabla vacía (como costo PT). Bitácora en `dbo.Cargas_Log` (`Proceso = 'Informe_vab_mp'`). `sp_getapplock` contra cargas simultáneas. |
+| Job | `BI - VAB MP carga diaria`: todos los días a las **11:30** (hora del servidor; confirmar que está en hora de Colombia). |
+| Correcciones al query (decisión 14) | Entradas unidas a la OC por `BaseType = 22` + `BaseEntry`/`BaseLine` en vez de solo `BaseRef = DocNum`; fecha de cierre por línea amarrada a su línea; filtros de fecha sobre la OC; se quita `ENTRADAS_DE_MERCANCIA` (no se usa). Validación: conteos y fechas del SP contra el query original. |
+
+### 4.2 Estado (se calcula en la API, con la fecha del día)
+
+El estado depende de «hoy» (una línea pasa de PENDIENTE a ATRASADA sin que cambie nada en SAP), así que no se guarda: se calcula en cada consulta, como el cumplimiento de liberación. El historial guarda los datos (recibido, pendiente, fechas), con los que el estado se puede recalcular para cualquier fecha.
+
+| Estado | Regla propuesta |
+|---|---|
+| PENDIENTE TOTAL | Línea abierta, recibido = 0, hoy ≤ fecha de entrega |
+| PENDIENTE PARCIAL | Línea abierta, 0 < recibido < cantidad, hoy ≤ fecha de entrega |
+| ATRASADA TOTAL | Línea abierta, recibido = 0, hoy > fecha de entrega |
+| ATRASADA PARCIAL | Línea abierta, 0 < recibido < cantidad, hoy > fecha de entrega |
+| CUMPLIDA | Línea cerrada con fecha de cierre ≤ fecha de entrega |
+| INCUMPLIDA | Línea cerrada con fecha de cierre > fecha de entrega |
+| CERRADA | Línea cerrada sin fecha de cierre (sin entradas de mercancía: cerrada a mano) |
+| REVISAR | Cualquier otro caso (p. ej., sin fecha de entrega, o abierta con todo recibido) |
+
+«Fecha de entrega» = `POR1.ShipDate` (columna «Fecha de entrega» del Excel). Por confirmar con Daniel.
+
+### 4.3 Ediciones (Supabase, schema `logistica`, con RLS @firplak.com)
+
+| Tabla | Clave | Contenido |
+|---|---|---|
+| `vab_mp_estado_manual` | `doc_entry`, `line_num` | Estado fijado a mano (prevalece siempre sobre el calculado) |
+| `vab_mp_correo_proveedor` | `card_code` | Correo principal y correos de contactos editados del proveedor |
+| `vab_mp_correo_contacto` | `cntct_code` | Correo editado del contacto de la OC |
+| `vab_mp_ediciones` | — | Historial de cada edición: tabla, clave, campo, valor anterior, valor nuevo, quién, cuándo (trigger; no se borra) |
+
+**Unión:** el volumen es pequeño (~6.000 líneas), así que el servidor de la app trae las líneas de la API, aplica las ediciones de Supabase y luego filtra, resume y pagina (como el módulo de razones). Así un estado editado cuenta bien en filtros y resúmenes sin enviar las ediciones a SQL Server.
+
+### 4.4 Pantallas (para detallar después)
+
+Visor de líneas con filtros (proveedor, estado, almacén, fechas, artículo) y edición de estado y correos; cumplimiento por proveedor a partir del historial; historial de una línea y de sus ediciones.
