@@ -150,4 +150,4 @@ Orden: sección 0 (enviar resultado; puede ajustar los tipos de dos columnas) �
 
 Sección 0 (2026-12-02): `U_HoraCompOC` es `smallint` (HHMM) y `U_FechaRecepcionMcia` es `datetime` → la tabla los guarda con esos tipos. `Cargas_Log`: Id, Proceso nvarchar(50), Modo varchar(12), Inicio, Fin, Eliminados, Insertados, Error nvarchar(4000) — coincide con el SP. Volumen: 2025 = 9.174 líneas / 4.340 OC; 2026 = 5.915 líneas / 3.244 OC.
 
-Resultados de la carga y la validación: `pendiente`.
+Primera carga (desarrollador, 2026-12-02): **2 segundos**. Validación (03_validacion.sql): `pendiente`.
