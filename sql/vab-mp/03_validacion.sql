@@ -86,10 +86,87 @@ SELECT
              THEN 1 ELSE 0 END)                                                      AS CierreLineaDistinto           -- efecto de C1 a C4
 FROM COMPARA;
 
-/* V6. Muestra de diferencias (hasta 50) para revisarlas con Daniel en SAP */
--- Repetir el bloque V5 cambiando el SELECT final por:
--- SELECT TOP (50) c.*, t.NumeroOC, t.NumeroLinea, t.CodigoArticulo, t.EstadoLinea
--- FROM COMPARA c JOIN dbo.Informe_vab_mp t ON t.DocEntry = c.DocEntry AND t.LineNum = c.LineNum
--- WHERE c.RecibidoOriginal <> c.RecibidoNuevo
---    OR ISNULL(c.CierreLineaOriginal, '19000101') <> ISNULL(c.CierreLineaNuevo, '19000101')
--- ORDER BY t.NumeroOC, t.NumeroLinea;
+/* V6. Diferencias contra el query original, con su causa (consulta independiente: ejecutar sola) ─────────
+   Una fila por línea con Recibido o Fecha de cierre de línea distintos. Columnas de causa:
+     RecibidoCancelado     entradas canceladas (OPDN.CANCELED <> 'N') de la línea: el original las sumaba (C2)
+     RecibidoOtroBase      cantidades con BaseRef = número de OC pero que NO vienen de esa OC (BaseType <> 22
+                           o BaseEntry <> DocEntry): el original las sumaba (C1)
+     CierreLineaOtraLinea  1 si el original tomaba la fecha de cierre de otra línea cerrada de la misma OC (C3)
+*/
+DECLARE @FECHAINI date = DATEFROMPARTS(YEAR(GETDATE()) - 1, 1, 1);
+DECLARE @FECHAFIN date = DATEFROMPARTS(YEAR(GETDATE()), 12, 31);
+
+WITH OC AS (
+    SELECT T0.DocNum, T0.DocEntry, T1.LineNum, T1.ItemCode, T1.LineStatus
+    FROM FIRPLAK_SA.dbo.OPOR T0
+    INNER JOIN FIRPLAK_SA.dbo.POR1 T1 ON T0.DocEntry = T1.DocEntry
+    INNER JOIN FIRPLAK_SA.dbo.OITM T2 ON T1.ItemCode = T2.ItemCode
+    WHERE T0.DocDueDate BETWEEN @FECHAINI AND @FECHAFIN AND T0.Canceled = 'N' AND T0.CardCode NOT LIKE 'PE%'
+),
+RECIBIDA_ORIGINAL AS (
+    SELECT T2.DocNum, T1.ItemCode, T1.BaseLine, SUM(T1.Quantity) AS CANTIDAD
+    FROM FIRPLAK_SA.dbo.PDN1 T1
+    INNER JOIN FIRPLAK_SA.dbo.OPOR T2 ON T1.BaseRef = T2.DocNum
+    INNER JOIN FIRPLAK_SA.dbo.POR1 T3 ON T2.DocEntry = T3.DocEntry AND T1.ItemCode = T3.ItemCode AND T1.BaseLine = T3.LineNum
+    WHERE T2.DocDueDate BETWEEN @FECHAINI AND @FECHAFIN
+    GROUP BY T2.DocNum, T1.ItemCode, T1.BaseLine
+),
+UEPL_ORIGINAL AS (
+    SELECT T1.BaseRef, T1.BaseLine, T1.ItemCode, MAX(T0.DocDate) AS FECHA
+    FROM FIRPLAK_SA.dbo.OPDN T0
+    INNER JOIN FIRPLAK_SA.dbo.PDN1 T1 ON T0.DocEntry = T1.DocEntry
+    INNER JOIN FIRPLAK_SA.dbo.OPOR T2 ON T2.DocNum = T1.BaseRef
+    INNER JOIN FIRPLAK_SA.dbo.POR1 T3 ON T2.DocEntry = T3.DocEntry
+    WHERE T3.LineStatus = 'C' AND T0.DocDueDate BETWEEN @FECHAINI AND @FECHAFIN
+    GROUP BY T1.BaseRef, T1.BaseLine, T1.ItemCode
+),
+CANCELADAS AS (   -- C2: entradas canceladas o de cancelación de la línea
+    SELECT d.BaseEntry, d.BaseLine, SUM(d.Quantity) AS Cantidad
+    FROM FIRPLAK_SA.dbo.PDN1 d INNER JOIN FIRPLAK_SA.dbo.OPDN h ON h.DocEntry = d.DocEntry
+    WHERE d.BaseType = 22 AND h.CANCELED <> 'N'
+    GROUP BY d.BaseEntry, d.BaseLine
+),
+OTRO_BASE AS (    -- C1: misma referencia (número) pero otro documento base
+    SELECT o.DocEntry, o.LineNum, SUM(d.Quantity) AS Cantidad
+    FROM OC o
+    INNER JOIN FIRPLAK_SA.dbo.PDN1 d ON d.BaseRef = CONVERT(nvarchar(20), o.DocNum) AND d.BaseLine = o.LineNum AND d.ItemCode = o.ItemCode
+    WHERE NOT (d.BaseType = 22 AND d.BaseEntry = o.DocEntry)
+    GROUP BY o.DocEntry, o.LineNum
+),
+COMPARA AS (
+    SELECT
+        o.DocEntry, o.LineNum, o.LineStatus,
+        ISNULL(r.CANTIDAD, 0)     AS RecibidoOriginal,
+        t.Recibido                AS RecibidoNuevo,
+        ISNULL(c.Cantidad, 0)     AS RecibidoCancelado,
+        ISNULL(b.Cantidad, 0)     AS RecibidoOtroBase,
+        CAST(u.FECHA AS date)     AS CierreLineaOriginal,
+        t.FechaCierreLinea        AS CierreLineaNuevo
+    FROM OC o
+    LEFT JOIN RECIBIDA_ORIGINAL r ON r.DocNum = o.DocNum AND r.BaseLine = o.LineNum AND r.ItemCode = o.ItemCode
+    LEFT JOIN UEPL_ORIGINAL u     ON u.BaseRef = CONVERT(nvarchar(20), o.DocNum) AND u.BaseLine = o.LineNum AND u.ItemCode = o.ItemCode
+    LEFT JOIN CANCELADAS c        ON c.BaseEntry = o.DocEntry AND c.BaseLine = o.LineNum
+    LEFT JOIN OTRO_BASE b         ON b.DocEntry = o.DocEntry AND b.LineNum = o.LineNum
+    INNER JOIN dbo.Informe_vab_mp t ON t.DocEntry = o.DocEntry AND t.LineNum = o.LineNum
+)
+SELECT TOP (50)
+    t.NumeroOC, t.NumeroLinea, t.CodigoProveedor, t.CodigoArticulo, c.LineStatus AS EstadoLineaSAP,
+    c.RecibidoOriginal, c.RecibidoNuevo, c.RecibidoCancelado, c.RecibidoOtroBase,
+    c.CierreLineaOriginal, c.CierreLineaNuevo,
+    CASE
+        WHEN c.RecibidoOriginal <> c.RecibidoNuevo AND c.RecibidoCancelado <> 0 AND c.RecibidoOtroBase <> 0 THEN 'C1+C2'
+        WHEN c.RecibidoOriginal <> c.RecibidoNuevo AND c.RecibidoCancelado <> 0 THEN 'C2 entradas canceladas'
+        WHEN c.RecibidoOriginal <> c.RecibidoNuevo AND c.RecibidoOtroBase  <> 0 THEN 'C1 otro documento base'
+        WHEN c.RecibidoOriginal <> c.RecibidoNuevo THEN 'Recibido: revisar'
+        WHEN c.LineStatus = 'O' AND c.CierreLineaOriginal IS NOT NULL THEN 'C3 cierre de otra línea (línea abierta)'
+        WHEN c.CierreLineaNuevo IS NULL AND c.CierreLineaOriginal IS NOT NULL THEN 'C3/C2 sin entrada válida propia'
+        ELSE 'Cierre: revisar (C3/C4)'
+    END AS CausaProbable
+FROM COMPARA c
+INNER JOIN dbo.Informe_vab_mp t ON t.DocEntry = c.DocEntry AND t.LineNum = c.LineNum
+WHERE c.RecibidoOriginal <> c.RecibidoNuevo
+   OR ISNULL(c.CierreLineaOriginal, '19000101') <> ISNULL(c.CierreLineaNuevo, '19000101')
+ORDER BY t.NumeroOC, t.NumeroLinea;
+
+-- Resumen por causa: cambia el SELECT TOP (50) ... ORDER BY de arriba por:
+-- SELECT CausaProbable, COUNT(1) AS Lineas FROM ( <mismo SELECT sin TOP ni ORDER BY> ) x GROUP BY CausaProbable;
