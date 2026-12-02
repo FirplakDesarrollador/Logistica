@@ -198,3 +198,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Contrato aprobado. Endpoints en reporting-api, rama proyecto/vab-mp (d212590).
 - main de reporting-api no compila y está detrás de deploy/2026-11-30 (15 commits). Pendiente decidir sobre qué rama se arma el paquete de despliegue.
+
+## [2026-12-02] migracion | vab-mp: reporting-api al día y paquete de despliegue
+
+- deploy/2026-11-30 unido a proyecto/vab-mp (29d9e8d): no se pierde nada de lo desplegado y main quedará arreglado al hacer el merge.
+- Paquete reporting-api-dist-29d9e8d.zip listo para desplegar.
