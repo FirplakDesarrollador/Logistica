@@ -160,6 +160,7 @@ SELECT TOP (50)
         WHEN c.RecibidoOriginal <> c.RecibidoNuevo THEN 'Recibido: revisar'
         WHEN c.LineStatus = 'O' AND c.CierreLineaOriginal IS NOT NULL THEN 'C3 cierre de otra línea (línea abierta)'
         WHEN c.CierreLineaNuevo IS NULL AND c.CierreLineaOriginal IS NOT NULL THEN 'C3/C2 sin entrada válida propia'
+        WHEN c.CierreLineaOriginal IS NULL AND c.CierreLineaNuevo IS NOT NULL THEN 'C4 entrada fuera del rango de la OC'
         ELSE 'Cierre: revisar (C3/C4)'
     END AS CausaProbable
 FROM COMPARA c

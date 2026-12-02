@@ -159,3 +159,9 @@ Primera carga (desarrollador, 2026-12-02): **2 segundos**. Validación (03_valid
 | V3 alcance | OK: 0 PE, 0 fuera de rango, 0 recibido negativo. 447 líneas cerradas sin entrada (quedarían como CERRADA) |
 | V4 historial | OK: 15.089 versiones ALTA vigentes |
 | V5 vs. query original | OK en líneas: 15.089 = 15.089, 0 faltan. **307 líneas con Recibido distinto y 112 con fecha de cierre de línea distinta** por las correcciones C1–C4 (revisar con V6 y Daniel) |
+
+V6 (muestra de 50 diferencias, 2026-12-02): todas explicadas por dos correcciones.
+
+- **C2 — entradas canceladas:** el original contaba la entrada cancelada y su documento de cancelación (ambos con cantidad positiva en PDN1), así que el Recibido salía duplicado (p. ej., OC 2024816 línea 1: 28.000 vs. 14.000; OC 2025253: 64.000 vs. 32.000). También corría la fecha de cierre a la del documento de cancelación (1–3 días después). El valor nuevo cuenta solo entradas vigentes.
+- **C4 — filtro por fecha de la entrada:** OC con entrega en 2025 recibidas en diciembre de 2024 (p. ej., OC 2024344, 2024380): el original filtraba la fecha de la entrada y las dejaba sin fecha de cierre (habrían quedado como CERRADA). El nuevo pone la fecha real.
+- C1 no apareció en la muestra. Verificación sugerida a Daniel en SAP: OC 2024816 (cantidad recibida real) y OC 2024344 (fecha de la entrada).
