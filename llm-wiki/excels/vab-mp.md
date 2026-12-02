@@ -62,4 +62,6 @@ Resueltas (desarrollador, 2026-12-02):
 
 7. **Misma reporting-api** de IndicadoresFirplak (mismo servidor, URL y token), con un **endpoint propio** de Logística (p. ej. `GET /api/v1/vab-mp`). La app de Logística necesitará `REPORTING_API_URL` y `REPORTING_API_TOKEN` en su entorno (solo servidor), y un proxy `src/app/api/vab-mp/route.ts` como el de Indicadores.
 
-Abiertas: 6, 8 y 9 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+8. **reporting-api:** se sigue su convención (`bi/<tema>` para BI, `proyecto/<tema>` para proyectos, `deploy/<fecha>` para despliegues). Rama **`proyecto/vab-mp`** creada desde `origin/main` el 2026-12-02; push solo a esa rama y el desarrollador hace el merge a `main`. El despliegue sigue el procedimiento de la skill `crear-endpoint` de IndicadoresFirplak (copiar `dist/` al servidor; primero la API, después la app).
+
+Abiertas: 6 y 9 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
