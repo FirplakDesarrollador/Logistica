@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ClipboardList, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, ClipboardList, PackageSearch, type LucideIcon } from "lucide-react";
 
 // Catálogo de módulos: cada Excel migrado se registra aquí (paso 6 del playbook de migración).
 // Así aparece en el portal y en el menú lateral. Ver llm-wiki/playbook-migracion.md.
@@ -25,6 +25,15 @@ export const modulos: Modulo[] = [
     estado: "en-migracion",
     href: "/razones-incumplimiento-lib",
     icon: ClipboardList,
+  },
+  {
+    slug: "vab-mp",
+    titulo: "VAB MP · Abastecimiento de MP",
+    descripcion: "Órdenes de compra de materia prima desde SAP: estado de cada línea, atrasos y cumplimiento de proveedores.",
+    excelOrigen: "VAB MP.xlsm",
+    estado: "en-migracion",
+    href: "/vab-mp",
+    icon: PackageSearch,
   },
   {
     slug: "picking-traslados",

@@ -176,3 +176,39 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Nuevo estado de módulo `en-desarrollo` (chip sage «En desarrollo» en el portal); `excelOrigen` es opcional para módulos sin Excel todavía.
 - Ruta `/picking-traslados` con el shell de los módulos y una página «Este módulo está en desarrollo». Sin datos ni funciones hasta que el desarrollador indique qué Excel se migra.
+
+## [2026-12-02] migracion | vab-mp: recepción y análisis inicial
+
+- Nuevo módulo «VAB MP» (Visor de Abastecimiento de MP). Datos desde SAP: se seguirá el patrón de IndicadoresFirplak (SP + tabla de informe en Planos_Symphony → reporting-api → proxy). Ficha: [vab-mp](excels/vab-mp.md).
+- Query de SAP entregado por el desarrollador, guardado literal en `fuentes/vab-mp/query-sap-original.sql`.
+- Hallazgo principal: la fórmula ESTADO del Excel toma parte de sus datos de una hoja oculta de 2021 (filas desplazadas): los estados actuales no son confiables.
+
+## [2026-12-02] migracion | vab-mp: diseño aprobado y scripts de SQL Server
+
+- Diseño aprobado: foto actual + historial de versiones (solo cambios) en Planos_Symphony; estado calculado en la API; ediciones (estado con motivo y reversible, correos por proveedor y por contacto) en Supabase con historial; cumplimiento con y sin ediciones.
+- Servidor SQL: 2016 SP2, hora de Colombia. Job diario 11:30.
+- Scripts en `sql/vab-mp/` (tablas, SP con correcciones C1–C5 al query, job, validación contra el query original). Pendiente: el desarrollador corre la sección 0 y envía el resultado.
+
+## [2026-12-02] migracion | vab-mp: sección 0 y definición de CERRADA
+
+- Tipos verificados: U_HoraCompOC smallint (HHMM), U_FechaRecepcionMcia datetime; script ajustado. Volumen: ~15.000 líneas (2025 y 2026).
+- Daniel: CERRADA = OC cerrada a mano en SAP por acuerdo con el proveedor.
+
+## [2026-12-02] migracion | vab-mp: endpoints programados; despliegue bloqueado por el estado de main en reporting-api
+
+- Contrato aprobado. Endpoints en reporting-api, rama proyecto/vab-mp (d212590).
+- main de reporting-api no compila y está detrás de deploy/2026-11-30 (15 commits). Pendiente decidir sobre qué rama se arma el paquete de despliegue.
+
+## [2026-12-02] migracion | vab-mp: reporting-api al día y paquete de despliegue
+
+- deploy/2026-11-30 unido a proyecto/vab-mp (29d9e8d): no se pierde nada de lo desplegado y main quedará arreglado al hacer el merge.
+- Paquete reporting-api-dist-29d9e8d.zip listo para desplegar.
+
+## [2026-12-02] migracion | vab-mp: API desplegada y ediciones en Supabase
+
+- Endpoints del VAB MP desplegados y probados desde la app. Tablas de ediciones aplicadas y probadas. Variables REPORTING_API_URL/TOKEN agregadas a .env.local por el desarrollador.
+
+## [2026-12-02] migracion | vab-mp: módulo construido en la app
+
+- 6 pantallas (resumen, visor, detalle de línea, cumplimiento, proveedores y correos, historial de ediciones) sobre reporting-api + ediciones de Supabase. Módulo registrado en el portal («VAB MP · Abastecimiento de MP», en migración).
+- Regla de cumplimiento: cumplidas ÷ (cumplidas + incumplidas + atrasadas). Pendiente: revisión del desarrollador.
