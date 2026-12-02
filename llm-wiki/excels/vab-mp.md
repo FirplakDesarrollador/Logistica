@@ -135,3 +135,17 @@ El estado depende de «hoy» (una línea pasa de PENDIENTE a ATRASADA sin que ca
 ### 4.4 Pantallas (para detallar después)
 
 Visor de líneas con filtros (proveedor, estado, almacén, fechas, artículo) y edición de estado y correos; cumplimiento por proveedor a partir del historial; historial de una línea y de sus ediciones.
+
+## 5. Scripts de SQL Server (entregados 2026-12-02; los ejecuta el desarrollador)
+
+Servidor: SQL Server 2016 SP2 (13.0.5108.50), Enterprise, hora de Colombia (UTC-5). Sin funciones de 2017+.
+
+| Script | Contenido |
+|---|---|
+| [`sql/vab-mp/01_informe_vab_mp.sql`](../../sql/vab-mp/01_informe_vab_mp.sql) | 0) verificación previa (tipos de `U_HoraCompOC`, `U_FechaRecepcionMcia` y columnas usadas; estructura de `Cargas_Log`; volumen) · 1) tablas `Informe_vab_mp`, `Informe_vab_mp_Carga`, `Informe_vab_mp_historial` · 2) `sp_Actualizar_Informe_vab_mp` con las correcciones C1–C5 · 3) primera carga · permisos de la API |
+| [`sql/vab-mp/02_job_vab_mp.sql`](../../sql/vab-mp/02_job_vab_mp.sql) | Job `BI - VAB MP carga diaria`, todos los días 11:30, 2 reintentos cada 10 min |
+| [`sql/vab-mp/03_validacion.sql`](../../sql/vab-mp/03_validacion.sql) | V1 bitácora · V2 volumen · V3 reglas de alcance · V4 historial e idempotencia · V5/V6 comparación contra el query original (efecto de C1–C5) |
+
+Orden: sección 0 (enviar resultado; puede ajustar los tipos de dos columnas) → tablas y SP → primera carga → 03_validacion.sql (resultados aquí) → job.
+
+Resultados: `pendiente`.

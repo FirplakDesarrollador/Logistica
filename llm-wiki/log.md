@@ -182,3 +182,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Nuevo módulo «VAB MP» (Visor de Abastecimiento de MP). Datos desde SAP: se seguirá el patrón de IndicadoresFirplak (SP + tabla de informe en Planos_Symphony → reporting-api → proxy). Ficha: [vab-mp](excels/vab-mp.md).
 - Query de SAP entregado por el desarrollador, guardado literal en `fuentes/vab-mp/query-sap-original.sql`.
 - Hallazgo principal: la fórmula ESTADO del Excel toma parte de sus datos de una hoja oculta de 2021 (filas desplazadas): los estados actuales no son confiables.
+
+## [2026-12-02] migracion | vab-mp: diseño aprobado y scripts de SQL Server
+
+- Diseño aprobado: foto actual + historial de versiones (solo cambios) en Planos_Symphony; estado calculado en la API; ediciones (estado con motivo y reversible, correos por proveedor y por contacto) en Supabase con historial; cumplimiento con y sin ediciones.
+- Servidor SQL: 2016 SP2, hora de Colombia. Job diario 11:30.
+- Scripts en `sql/vab-mp/` (tablas, SP con correcciones C1–C5 al query, job, validación contra el query original). Pendiente: el desarrollador corre la sección 0 y envía el resultado.
