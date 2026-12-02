@@ -22,7 +22,7 @@ sources:
 | Nombre | «VAP MP: Visor de Abastecimiento de Materia Prima» (hoja instrucciones) |
 | Existe otro | `06. PLANEACIÓN DE ABASTECIMIENTO MP/SEGUIMIENTO OC/VAB.xlsx` — no revisado; `pendiente` confirmar si es otra versión |
 | Dueño y usuario | **Daniel Alfonso Cortés** (dueño y quien lo usa; confirmado por el desarrollador 2026-12-02) |
-| Frecuencia de actualización | `pendiente` (pregunta 6) |
+| Frecuencia de actualización | **Diaria a las 11:30 a. m., hora de Colombia** (job del SQL Server Agent; 2026-12-02) |
 
 ## 1. Cómo funciona hoy el Excel
 
@@ -58,8 +58,8 @@ Resueltas (desarrollador, 2026-12-02):
 1. El Excel es `VAB MP.xlsm` de Almacén MP.
 2. VAB = Visor de Abastecimiento (de Materia Prima), según la hoja instrucciones.
 3. La fuente es el query de SAP entregado ([query-sap-original.sql](../../fuentes/vab-mp/query-sap-original.sql)).
-4. **Consulta + edición:** los datos vienen de SAP, pero el área podrá editar algunos campos (por ejemplo, cambiar el estado). Las ediciones viven en la app (Supabase), no en SAP. **Editables (2026-12-02): el estado y el correo del proveedor.** El estado editado a mano **queda fijo**: no se recalcula aunque cambien los datos de SAP. **Correos editables: todos** (correo principal del proveedor, correos de contactos del proveedor y correo del contacto de la OC). **La edición aplica al proveedor**: se ve en todas sus órdenes (2026-12-02).
-5. **Historial de ambos** (2026-12-02): (a) de las **ediciones** (quién cambió qué, de qué valor a cuál y cuándo) y (b) **fotos de los datos de SAP en el tiempo** (cómo estaba cada línea de OC en cada corte). Fotos (2026-12-02): **se guardan todas las actualizaciones**, **se conservan siempre** y su uso es **medir el cumplimiento** (de proveedores). Diseño de almacenamiento por confirmar: guardar solo las líneas que cambiaron en cada actualización (historial de cambios) en lugar de copiar las ~6.500 líneas cada vez.
+4. **Consulta + edición:** los datos vienen de SAP, pero el área podrá editar algunos campos (por ejemplo, cambiar el estado). Las ediciones viven en la app (Supabase), no en SAP. **Editables (2026-12-02): el estado y el correo del proveedor.** El estado editado a mano **queda fijo**: no se recalcula aunque cambien los datos de SAP. **Correos editables: todos** (correo principal del proveedor, correos de contactos del proveedor y correo del contacto de la OC). **El correo principal y los de contactos del proveedor se editan a nivel de proveedor** (se ven en todas sus órdenes). **El correo del contacto de la OC se edita a nivel de ese contacto** (`OCPR.CntctCode`): se ve en todas las OC de ese contacto y no afecta a otros contactos del mismo proveedor (2026-12-02).
+5. **Historial de ambos** (2026-12-02): (a) de las **ediciones** (quién cambió qué, de qué valor a cuál y cuándo) y (b) **fotos de los datos de SAP en el tiempo** (cómo estaba cada línea de OC en cada corte). Fotos (2026-12-02): **se guardan todas las actualizaciones**, **se conservan siempre** y su uso es **medir el cumplimiento** (de proveedores). **Almacenamiento aprobado (2026-12-02): historial de cambios** — en cada actualización se compara con la anterior y solo se guarda la línea si algo cambió (qué cambió y cuándo). Permite reconstruir cualquier línea en cualquier fecha sin copiar las ~6.500 líneas cada vez.
 
 7. **Misma reporting-api** de IndicadoresFirplak (mismo servidor, URL y token), con un **endpoint propio** de Logística (p. ej. `GET /api/v1/vab-mp`). La app de Logística necesitará `REPORTING_API_URL` y `REPORTING_API_TOKEN` en su entorno (solo servidor), y un proxy `src/app/api/vab-mp/route.ts` como el de Indicadores.
 
@@ -67,4 +67,7 @@ Resueltas (desarrollador, 2026-12-02):
 
 9. Dueño y usuario: Daniel Alfonso Cortés.
 
-Abiertas: 6 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+6. Actualización desde SAP: todos los días a las 11:30 a. m. (Colombia).
+10. Commits en reporting-api firmados como **Milton Rendón <milton.rendon@firplak.com>** (configuración local de ese repo).
+
+Abiertas: reglas de cada estado (validar con Daniel Alfonso Cortés), rango de órdenes que trae la tabla, exclusión de proveedores PE y las observaciones técnicas del query (sección 2). (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
