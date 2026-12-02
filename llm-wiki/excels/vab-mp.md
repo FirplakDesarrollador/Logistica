@@ -57,7 +57,7 @@ Resueltas (desarrollador, 2026-12-02):
 1. El Excel es `VAB MP.xlsm` de Almacén MP.
 2. VAB = Visor de Abastecimiento (de Materia Prima), según la hoja instrucciones.
 3. La fuente es el query de SAP entregado ([query-sap-original.sql](../../fuentes/vab-mp/query-sap-original.sql)).
-4. **Consulta + edición:** los datos vienen de SAP, pero el área podrá editar algunos campos (por ejemplo, cambiar el estado). Las ediciones viven en la app (Supabase), no en SAP. Qué campos son editables: `pendiente`.
+4. **Consulta + edición:** los datos vienen de SAP, pero el área podrá editar algunos campos (por ejemplo, cambiar el estado). Las ediciones viven en la app (Supabase), no en SAP. **Editables (2026-12-02): el estado y el correo del proveedor.** El estado editado a mano **queda fijo**: no se recalcula aunque cambien los datos de SAP. Por confirmar: cuál de los correos del query se edita y si la edición del correo aplica a la línea, a la OC o al proveedor.
 5. **Hay que guardar historial.** Alcance exacto: `pendiente` (historial de las ediciones, fotos de SAP en el tiempo, o ambos).
 
 7. **Misma reporting-api** de IndicadoresFirplak (mismo servidor, URL y token), con un **endpoint propio** de Logística (p. ej. `GET /api/v1/vab-mp`). La app de Logística necesitará `REPORTING_API_URL` y `REPORTING_API_TOKEN` en su entorno (solo servidor), y un proxy `src/app/api/vab-mp/route.ts` como el de Indicadores.
