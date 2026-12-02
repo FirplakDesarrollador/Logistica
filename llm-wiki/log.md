@@ -176,3 +176,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Nuevo estado de módulo `en-desarrollo` (chip sage «En desarrollo» en el portal); `excelOrigen` es opcional para módulos sin Excel todavía.
 - Ruta `/picking-traslados` con el shell de los módulos y una página «Este módulo está en desarrollo». Sin datos ni funciones hasta que el desarrollador indique qué Excel se migra.
+
+## [2026-12-02] migracion | vab-mp: recepción y análisis inicial
+
+- Nuevo módulo «VAB MP» (Visor de Abastecimiento de MP). Datos desde SAP: se seguirá el patrón de IndicadoresFirplak (SP + tabla de informe en Planos_Symphony → reporting-api → proxy). Ficha: [vab-mp](excels/vab-mp.md).
+- Query de SAP entregado por el desarrollador, guardado literal en `fuentes/vab-mp/query-sap-original.sql`.
+- Hallazgo principal: la fórmula ESTADO del Excel toma parte de sus datos de una hoja oculta de 2021 (filas desplazadas): los estados actuales no son confiables.

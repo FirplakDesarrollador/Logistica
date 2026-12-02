@@ -1,0 +1,55 @@
+---
+status: en-migracion
+fase: 1
+updated: 2026-12-02
+playbook: v0.1 (con pasos agregados después de razones-incumplimiento-lib)
+sources:
+  - ../../excels-origen/vab-mp/origen.json
+  - ../../data/vab-mp/perfil.md
+  - ../../fuentes/vab-mp/query-sap-original.sql
+---
+
+# Excel: VAB MP (Visor de Abastecimiento de Materia Prima)
+
+**Diferencia con razones-incumplimiento-lib:** aquí los datos no se digitan; salen de una **consulta de SAP**. El módulo seguirá el patrón de IndicadoresFirplak (decisión del desarrollador, 2026-12-02): SAP (`FIRPLAK_SA`) → SP + tabla de informe en `Planos_Symphony` → endpoint en `reporting-api` → proxy en Next.js → pantalla. Ver `../../../IndicadoresFirplak/.claude/skills/crear-tabla-incremental/` y `crear-endpoint/`.
+
+## 0. Recepción
+
+| Campo | Valor |
+|---|---|
+| Archivo | `LOGISTICA - Documentos/08. ALMACENAMIENTO Y DISTRIBUCIÓN/1. ALMACENAMIENTO/ALMACÉN MP/VAB MP.xlsm` (modificado 2026-12-02 08:09; copia idéntica a la que dejó el desarrollador en `excels-origen/`) |
+| Slug | `vab-mp` (provisional) |
+| Nombre | «VAP MP: Visor de Abastecimiento de Materia Prima» (hoja instrucciones) |
+| Existe otro | `06. PLANEACIÓN DE ABASTECIMIENTO MP/SEGUIMIENTO OC/VAB.xlsx` — no revisado; `pendiente` confirmar si es otra versión |
+| Dueño, usuarios, frecuencia | `pendiente` |
+
+## 1. Cómo funciona hoy el Excel
+
+1. Una consulta de SAP («FPK - Indicador cumplimiento proveedor MP», ver [query](../../fuentes/vab-mp/query-sap-original.sql)) se exporta a un Excel en `J:\LOGÍSTICA\Almacenamiento y Distribución\Almacén MP\VAB\` (unidad de red, no disponible desde OneDrive).
+2. **Power Query** (`Consulta - Sheet1`) lee la hoja `Sheet1` de ese archivo y la carga en la hoja **VAB** (tabla `Sheet1`, 6.470 líneas de OC, fechas de contabilización 2025–2026).
+3. Dos columnas calculadas en **VAB**: `ESTADO` (fórmula anidada) e `IMPORTADOS` (`LEFT(CardCode, 2)`: PN 5.482, PE 566, AC 422).
+4. Macro `ActualizarVABMP1` (Módulo1): versión anterior del proceso; copiaba `FPK - Indicador cumplimiento proveedor MP.xls` a la hoja oculta **VAB MP**. Macro de Hoja1: solo resalta la fila seleccionada.
+5. Hojas ocultas de versiones viejas: **VAB MP** (3.416 filas, 2021) y **FPK - Indicador cumplimiento pr** (2.993 filas, 2018). `Hoja1`/`Hoja2`: restos.
+
+Estados según la hoja instrucciones: PENDIENTE TOTAL / PENDIENTE PARCIAL / ATRASADA TOTAL / ATRASADA PARCIAL (línea abierta); CUMPLIDA / INCUMPLIDA (línea cerrada). La fórmula además produce `CERRADA` y `REVISAR`.
+
+Conteo actual en VAB: CERRADA 3.729 · CUMPLIDA 1.395 · INCUMPLIDA 743 · PENDIENTE TOTAL 238 · ATRASADA PARCIAL 181 · REVISAR 133 · ATRASADA TOTAL 47 · PENDIENTE PARCIAL 4.
+
+## 2. Hallazgos (para validar con el desarrollador)
+
+1. **La fórmula ESTADO de la hoja VAB mezcla filas de otra hoja.** En la fila 2 usa `G2`, `R2`, `T2`, `N2`, `K2` de VAB, pero desde la segunda condición usa `'VAB MP'!R4`, `N4`, `G4`, `U4`, `M4`: la hoja oculta de 2021, dos filas más abajo. Es decir, el estado de cada línea actual se calcula en parte con datos de **otra orden** de 2021. Los conteos de ESTADO de la tabla de arriba no son confiables.
+2. La instrucción «filtrar la columna V (Importados) por vacíos» corresponde a la hoja vieja (donde `Importado = SI` si el número de documento tenía ≤ 5 dígitos). En VAB, `IMPORTADOS` vale PN/PE/AC y nunca está vacía.
+3. **El query actual excluye proveedores `PE%`** (extranjeros), pero el Excel tiene 566 líneas PE: el Excel se generó con una versión anterior del query o con otro rango.
+4. El query devuelve 4 columnas que el Excel no tiene: correo principal del proveedor, correos de todos sus contactos, nombre y correo del contacto de la OC (**datos personales**).
+5. Observaciones técnicas del query (no son cambios todavía):
+   - Las entradas (`PDN1`) se unen a la OC por `BaseRef = DocNum` sin filtrar `BaseType = 22` (orden de compra).
+   - `ULTIMA_ENTRADA` y `ULTIMA_ENTRADA_POR_LINEA` filtran por `DocDueDate` de la **entrada** (`OPDN`), no de la OC.
+   - `ULTIMA_ENTRADA_POR_LINEA` une `POR1 T3` sin relacionar la línea (`T3.LineNum = T1.BaseLine`).
+   - `ENTRADAS_DE_MERCANCIA` se une pero no se usa en el resultado.
+   - `PENDIENTE` solo se calcula para órdenes y líneas abiertas; en las cerradas queda nulo.
+   - El rango de fechas (`@FECHAINI`/`@FECHAFIN`, sobre `DocDueDate` de la OC) se escribe a mano en SAP.
+6. Columnas `U_HoraCompOC` y `U_FechaRecepcionMcia` (campos de usuario de SAP): 100 % vacías en el Excel actual.
+
+## 3. Preguntas abiertas
+
+Ver la respuesta al desarrollador del 2026-12-02 (log). Se registran aquí al resolverse.
