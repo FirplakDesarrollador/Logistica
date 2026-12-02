@@ -76,7 +76,9 @@ Resueltas (desarrollador, 2026-12-02):
 
 14. **Query:** se corrigen en la versión del SP las observaciones técnicas de la sección 2 y, en la validación, se muestran las diferencias contra el query original para que Daniel decida con números. El original queda intacto en `fuentes/`.
 
-Abiertas: aprobación del diseño (sección 4). (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+15. Estado: la app lo **calcula** y la persona lo puede **cambiar a mano**; el manual queda fijo hasta que alguien lo **devuelve a automático**. Editar exige **motivo**. El cumplimiento se muestra **con y sin** las ediciones manuales (2026-12-02).
+
+Abiertas: aprobación del diseño (sección 4), CERRADA = sin entradas, fecha de entrega por línea, zona horaria del servidor. (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
 
 ## 4. Diseño propuesto (pendiente de aprobación)
 
@@ -121,12 +123,14 @@ El estado depende de «hoy» (una línea pasa de PENDIENTE a ATRASADA sin que ca
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `vab_mp_estado_manual` | `doc_entry`, `line_num` | Estado fijado a mano (prevalece siempre sobre el calculado) |
+| `vab_mp_estado_manual` | `doc_entry`, `line_num` | Estado fijado a mano (prevalece sobre el calculado) con **motivo obligatorio**. Se puede **quitar para volver al automático** (queda en el historial). |
 | `vab_mp_correo_proveedor` | `card_code` | Correo principal y correos de contactos editados del proveedor |
 | `vab_mp_correo_contacto` | `cntct_code` | Correo editado del contacto de la OC |
 | `vab_mp_ediciones` | — | Historial de cada edición: tabla, clave, campo, valor anterior, valor nuevo, quién, cuándo (trigger; no se borra) |
 
 **Unión:** el volumen es pequeño (~6.000 líneas), así que el servidor de la app trae las líneas de la API, aplica las ediciones de Supabase y luego filtra, resume y pagina (como el módulo de razones). Así un estado editado cuenta bien en filtros y resúmenes sin enviar las ediciones a SQL Server.
+
+**Cumplimiento: se muestran ambas medidas** — con los estados editados a mano y solo con el cálculo desde SAP (decisión 2026-12-02).
 
 ### 4.4 Pantallas (para detallar después)
 
