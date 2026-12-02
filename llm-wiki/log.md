@@ -203,3 +203,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - deploy/2026-11-30 unido a proyecto/vab-mp (29d9e8d): no se pierde nada de lo desplegado y main quedará arreglado al hacer el merge.
 - Paquete reporting-api-dist-29d9e8d.zip listo para desplegar.
+
+## [2026-12-02] migracion | vab-mp: API desplegada y ediciones en Supabase
+
+- Endpoints del VAB MP desplegados y probados desde la app. Tablas de ediciones aplicadas y probadas. Variables REPORTING_API_URL/TOKEN agregadas a .env.local por el desarrollador.
