@@ -21,7 +21,8 @@ sources:
 | Slug | `vab-mp` (provisional) |
 | Nombre | «VAP MP: Visor de Abastecimiento de Materia Prima» (hoja instrucciones) |
 | Existe otro | `06. PLANEACIÓN DE ABASTECIMIENTO MP/SEGUIMIENTO OC/VAB.xlsx` — no revisado; `pendiente` confirmar si es otra versión |
-| Dueño, usuarios, frecuencia | `pendiente` |
+| Dueño y usuario | **Daniel Alfonso Cortés** (dueño y quien lo usa; confirmado por el desarrollador 2026-12-02) |
+| Frecuencia de actualización | `pendiente` (pregunta 6) |
 
 ## 1. Cómo funciona hoy el Excel
 
@@ -64,4 +65,6 @@ Resueltas (desarrollador, 2026-12-02):
 
 8. **reporting-api:** se sigue su convención (`bi/<tema>` para BI, `proyecto/<tema>` para proyectos, `deploy/<fecha>` para despliegues). Rama **`proyecto/vab-mp`** creada desde `origin/main` el 2026-12-02; push solo a esa rama y el desarrollador hace el merge a `main`. El despliegue sigue el procedimiento de la skill `crear-endpoint` de IndicadoresFirplak (copiar `dist/` al servidor; primero la API, después la app).
 
-Abiertas: 6 y 9 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+9. Dueño y usuario: Daniel Alfonso Cortés.
+
+Abiertas: 6 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
