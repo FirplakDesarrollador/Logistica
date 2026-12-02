@@ -50,6 +50,14 @@ Conteo actual en VAB: CERRADA 3.729 · CUMPLIDA 1.395 · INCUMPLIDA 743 · PENDI
    - El rango de fechas (`@FECHAINI`/`@FECHAFIN`, sobre `DocDueDate` de la OC) se escribe a mano en SAP.
 6. Columnas `U_HoraCompOC` y `U_FechaRecepcionMcia` (campos de usuario de SAP): 100 % vacías en el Excel actual.
 
-## 3. Preguntas abiertas
+## 3. Decisiones y preguntas
 
-Ver la respuesta al desarrollador del 2026-12-02 (log). Se registran aquí al resolverse.
+Resueltas (desarrollador, 2026-12-02):
+
+1. El Excel es `VAB MP.xlsm` de Almacén MP.
+2. VAB = Visor de Abastecimiento (de Materia Prima), según la hoja instrucciones.
+3. La fuente es el query de SAP entregado ([query-sap-original.sql](../../fuentes/vab-mp/query-sap-original.sql)).
+4. **Consulta + edición:** los datos vienen de SAP, pero el área podrá editar algunos campos (por ejemplo, cambiar el estado). Las ediciones viven en la app (Supabase), no en SAP. Qué campos son editables: `pendiente`.
+5. **Hay que guardar historial.** Alcance exacto: `pendiente` (historial de las ediciones, fotos de SAP en el tiempo, o ambos).
+
+Abiertas: 6 a 9 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
