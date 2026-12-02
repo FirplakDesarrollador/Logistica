@@ -218,7 +218,7 @@ Regla de cumplimiento propuesta (a confirmar con Daniel en las pantallas): `CUMP
 
 ## 7. Endpoints en reporting-api
 
-- Job  creado por el desarrollador (2026-12-02).
-- Código en la rama **** (commit , firmado Milton Rendón):  (módulo propio, como  y ), rutas en , variables  en  y documentación en el README.
-- **Bloqueo para desplegar (2026-12-02):**  de reporting-api **no compila** (23 errores: faltan en  los tipos de PKT y Semáforo) y le faltan 15 commits que sí están en  (estados financieros, NS plantas, refresco de facturación).  compila sin errores y parece ser lo desplegado. Un  armado desde  quitaría esas funciones del servidor. Sobre , el commit del VAB MP tiene conflictos simples (listas de rutas, README, .env.example). Pendiente: decisión del desarrollador sobre la base del despliegue.
-- Aparte (no es de este proyecto): en , la ruta  no está en la validación de rutas y respondería 404.
+- Job `BI - VAB MP carga diaria` creado por el desarrollador (2026-12-02).
+- Código en la rama **`proyecto/vab-mp`** (commit `d212590`, firmado Milton Rendón): `src/vab-mp.ts` (módulo propio, como `liberacion.ts` y `semaforo.ts`), rutas en `src/server.ts`, variables `REPORT_VAB_MP_*` en `.env.example` y documentación en el README.
+- **Bloqueo para desplegar (2026-12-02):** `main` de reporting-api **no compila** (23 errores: faltan en `types.ts` los tipos de PKT y Semáforo) y le faltan 15 commits que sí están en `deploy/2026-11-30` (estados financieros, NS plantas, refresco de facturación). `deploy/2026-11-30` compila sin errores y parece ser lo desplegado. Un `dist/` armado desde `main` quitaría esas funciones del servidor. Sobre `deploy/2026-11-30`, el commit del VAB MP tiene conflictos simples (listas de rutas, README, .env.example). Pendiente: decisión del desarrollador sobre la base del despliegue.
+- Aparte (no es de este proyecto): en `main`, la ruta `/api/v1/semaforo-produccion` no está en la validación de rutas y respondería 404.
