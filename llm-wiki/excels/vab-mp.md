@@ -114,7 +114,7 @@ El estado depende de «hoy» (una línea pasa de PENDIENTE a ATRASADA sin que ca
 | ATRASADA PARCIAL | Línea abierta, 0 < recibido < cantidad, hoy > fecha de entrega |
 | CUMPLIDA | Línea cerrada con fecha de cierre ≤ fecha de entrega |
 | INCUMPLIDA | Línea cerrada con fecha de cierre > fecha de entrega |
-| CERRADA | Línea cerrada sin fecha de cierre (sin entradas de mercancía: cerrada a mano) |
+| CERRADA | Línea cerrada a mano en SAP **por acuerdo con el proveedor** (p. ej., no tiene la MP y se cancela, o ya no es necesario mantenerla abierta) — confirmado por Daniel 2026-12-02. Regla técnica actual: cerrada sin ninguna entrada de mercancía. Por confirmar: cerrada a mano con entrega parcial. |
 | REVISAR | Cualquier otro caso (p. ej., sin fecha de entrega, o abierta con todo recibido) |
 
 «Fecha de entrega» = `POR1.ShipDate` (columna «Fecha de entrega» del Excel). Por confirmar con Daniel.
@@ -128,7 +128,7 @@ El estado depende de «hoy» (una línea pasa de PENDIENTE a ATRASADA sin que ca
 | `vab_mp_correo_contacto` | `cntct_code` | Correo editado del contacto de la OC |
 | `vab_mp_ediciones` | — | Historial de cada edición: tabla, clave, campo, valor anterior, valor nuevo, quién, cuándo (trigger; no se borra) |
 
-**Unión:** el volumen es pequeño (~6.000 líneas), así que el servidor de la app trae las líneas de la API, aplica las ediciones de Supabase y luego filtra, resume y pagina (como el módulo de razones). Así un estado editado cuenta bien en filtros y resúmenes sin enviar las ediciones a SQL Server.
+**Unión:** el volumen es manejable (~15.000 líneas: 9.174 con entrega en 2025 y 5.915 en 2026, sección 0 del 2026-12-02), así que el servidor de la app trae las líneas de la API, aplica las ediciones de Supabase y luego filtra, resume y pagina (como el módulo de razones). Así un estado editado cuenta bien en filtros y resúmenes sin enviar las ediciones a SQL Server.
 
 **Cumplimiento: se muestran ambas medidas** — con los estados editados a mano y solo con el cálculo desde SAP (decisión 2026-12-02).
 
@@ -148,4 +148,6 @@ Servidor: SQL Server 2016 SP2 (13.0.5108.50), Enterprise, hora de Colombia (UTC-
 
 Orden: sección 0 (enviar resultado; puede ajustar los tipos de dos columnas) → tablas y SP → primera carga → 03_validacion.sql (resultados aquí) → job.
 
-Resultados: `pendiente`.
+Sección 0 (2026-12-02): `U_HoraCompOC` es `smallint` (HHMM) y `U_FechaRecepcionMcia` es `datetime` → la tabla los guarda con esos tipos. `Cargas_Log`: Id, Proceso nvarchar(50), Modo varchar(12), Inicio, Fin, Eliminados, Insertados, Error nvarchar(4000) — coincide con el SP. Volumen: 2025 = 9.174 líneas / 4.340 OC; 2026 = 5.915 líneas / 3.244 OC.
+
+Resultados de la carga y la validación: `pendiente`.

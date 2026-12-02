@@ -65,8 +65,7 @@ GROUP BY YEAR(o.DocDueDate);
 
 /* ───────────── 1. Tablas ─────────────
    Informe_vab_mp e Informe_vab_mp_Carga deben tener exactamente las mismas columnas e índices (SWITCH).
-   Si cambias una, cambia la otra. Los tipos de HoraCompromisoOC y FechaRecepcionMercancia se ajustan
-   con el resultado de la sección 0 (hoy: texto, sin suponer su tipo en SAP). */
+   Si cambias una, cambia la otra. Tipos verificados con la sección 0 el 2026-12-02. */
 
 IF OBJECT_ID(N'dbo.Informe_vab_mp', N'U') IS NULL
 BEGIN
@@ -93,8 +92,8 @@ BEGIN
         TotalML                  decimal(19, 6) NULL,
         FechaCierreOrden         date           NULL,       -- Última entrada de la OC, si la OC está cerrada
         FechaCierreLinea         date           NULL,       -- Última entrada de la línea, si la línea está cerrada (C3)
-        HoraCompromisoOC         nvarchar(50)   NULL,       -- OPOR.U_HoraCompOC (tipo por confirmar, sección 0)
-        FechaRecepcionMercancia  nvarchar(50)   NULL,       -- OPOR.U_FechaRecepcionMcia (tipo por confirmar, sección 0)
+        HoraCompromisoOC         smallint       NULL,       -- OPOR.U_HoraCompOC: smallint HHMM de SAP (1430 = 14:30)
+        FechaRecepcionMercancia  datetime2(0)   NULL,       -- OPOR.U_FechaRecepcionMcia (datetime en SAP)
         CodigoContactoOC         int            NULL,       -- OPOR.CntctCode (para editar el correo por contacto)
         NombreContactoOC         nvarchar(100)  NULL,
         CorreoContactoOC         nvarchar(200)  NULL,
@@ -133,8 +132,8 @@ BEGIN
         TotalML                  decimal(19, 6) NULL,
         FechaCierreOrden         date           NULL,
         FechaCierreLinea         date           NULL,
-        HoraCompromisoOC         nvarchar(50)   NULL,
-        FechaRecepcionMercancia  nvarchar(50)   NULL,
+        HoraCompromisoOC         smallint       NULL,       -- OPOR.U_HoraCompOC: smallint HHMM de SAP (1430 = 14:30)
+        FechaRecepcionMercancia  datetime2(0)   NULL,       -- OPOR.U_FechaRecepcionMcia (datetime en SAP)
         CodigoContactoOC         int            NULL,
         NombreContactoOC         nvarchar(100)  NULL,
         CorreoContactoOC         nvarchar(200)  NULL,
@@ -177,8 +176,8 @@ BEGIN
         TotalML                  decimal(19, 6) NULL,
         FechaCierreOrden         date           NULL,
         FechaCierreLinea         date           NULL,
-        HoraCompromisoOC         nvarchar(50)   NULL,
-        FechaRecepcionMercancia  nvarchar(50)   NULL,
+        HoraCompromisoOC         smallint       NULL,       -- OPOR.U_HoraCompOC: smallint HHMM de SAP (1430 = 14:30)
+        FechaRecepcionMercancia  datetime2(0)   NULL,       -- OPOR.U_FechaRecepcionMcia (datetime en SAP)
         CodigoContactoOC         int            NULL,
         NombreContactoOC         nvarchar(100)  NULL,
         CorreoContactoOC         nvarchar(200)  NULL,
@@ -240,8 +239,8 @@ BEGIN
             CAST(o.DocDueDate AS date) AS DocDueDate,
             CAST(l.ShipDate AS date)   AS ShipDate,
             l.ItemCode, l.Dscription, l.Quantity, l.NumPerMsr, l.WhsCode, l.Price, l.LineTotal,
-            CONVERT(nvarchar(50), o.U_HoraCompOC)         AS HoraCompromisoOC,         -- ajustar con la sección 0
-            CONVERT(nvarchar(50), o.U_FechaRecepcionMcia) AS FechaRecepcionMercancia,  -- ajustar con la sección 0
+            o.U_HoraCompOC                                AS HoraCompromisoOC,
+            CAST(o.U_FechaRecepcionMcia AS datetime2(0)) AS FechaRecepcionMercancia,
             o.CntctCode
         INTO #Lineas
         FROM FIRPLAK_SA.dbo.OPOR o WITH (NOLOCK)
@@ -356,7 +355,7 @@ BEGIN
                 ISNULL(CONVERT(nvarchar(40), n.PrecioUnidad), N'∅'), N'|', ISNULL(CONVERT(nvarchar(40), n.TotalML), N'∅'), N'|',
                 ISNULL(CONVERT(nchar(10), n.FechaCierreOrden, 23), N'∅'), N'|',
                 ISNULL(CONVERT(nchar(10), n.FechaCierreLinea, 23), N'∅'), N'|',
-                ISNULL(n.HoraCompromisoOC, N'∅'), N'|', ISNULL(n.FechaRecepcionMercancia, N'∅'), N'|',
+                ISNULL(CONVERT(nvarchar(10), n.HoraCompromisoOC), N'∅'), N'|', ISNULL(CONVERT(nchar(19), n.FechaRecepcionMercancia, 120), N'∅'), N'|',
                 ISNULL(CONVERT(nvarchar(20), n.CodigoContactoOC), N'∅'), N'|', ISNULL(n.NombreContactoOC, N'∅'), N'|',
                 ISNULL(n.CorreoContactoOC, N'∅'), N'|', ISNULL(n.CorreoProveedor, N'∅'), N'|',
                 ISNULL(n.CorreosContactosProveedor, N'∅'))),

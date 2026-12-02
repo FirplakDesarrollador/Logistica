@@ -188,3 +188,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Diseño aprobado: foto actual + historial de versiones (solo cambios) en Planos_Symphony; estado calculado en la API; ediciones (estado con motivo y reversible, correos por proveedor y por contacto) en Supabase con historial; cumplimiento con y sin ediciones.
 - Servidor SQL: 2016 SP2, hora de Colombia. Job diario 11:30.
 - Scripts en `sql/vab-mp/` (tablas, SP con correcciones C1–C5 al query, job, validación contra el query original). Pendiente: el desarrollador corre la sección 0 y envía el resultado.
+
+## [2026-12-02] migracion | vab-mp: sección 0 y definición de CERRADA
+
+- Tipos verificados: U_HoraCompOC smallint (HHMM), U_FechaRecepcionMcia datetime; script ajustado. Volumen: ~15.000 líneas (2025 y 2026).
+- Daniel: CERRADA = OC cerrada a mano en SAP por acuerdo con el proveedor.
