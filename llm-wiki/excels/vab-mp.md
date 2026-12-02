@@ -114,10 +114,10 @@ El estado depende de «hoy» (una línea pasa de PENDIENTE a ATRASADA sin que ca
 | ATRASADA PARCIAL | Línea abierta, 0 < recibido < cantidad, hoy > fecha de entrega |
 | CUMPLIDA | Línea cerrada con fecha de cierre ≤ fecha de entrega |
 | INCUMPLIDA | Línea cerrada con fecha de cierre > fecha de entrega |
-| CERRADA | Línea cerrada a mano en SAP **por acuerdo con el proveedor** (p. ej., no tiene la MP y se cancela, o ya no es necesario mantenerla abierta) — confirmado por Daniel 2026-12-02. Regla técnica actual: cerrada sin ninguna entrada de mercancía. Por confirmar: cerrada a mano con entrega parcial. |
+| CERRADA | Línea cerrada a mano en SAP **por acuerdo con el proveedor** (p. ej., no tiene la MP y se cancela, o ya no es necesario mantenerla abierta) — confirmado por Daniel 2026-12-02. Regla: cerrada **sin ninguna entrada** de mercancía. Una línea cerrada a mano **con entrega parcial se mide por fecha** (CUMPLIDA/INCUMPLIDA) — Daniel, 2026-12-02. |
 | REVISAR | Cualquier otro caso (p. ej., sin fecha de entrega, o abierta con todo recibido) |
 
-«Fecha de entrega» = `POR1.ShipDate` (columna «Fecha de entrega» del Excel). Por confirmar con Daniel.
+«Fecha de entrega» = **la de cada línea**, `POR1.ShipDate` (columna «Fecha de entrega» del Excel) — confirmado por Daniel 2026-12-02. Para CUMPLIDA/INCUMPLIDA se compara la fecha de cierre de la línea (última entrada vigente) con esa fecha.
 
 ### 4.3 Ediciones (Supabase, schema `logistica`, con RLS @firplak.com)
 
