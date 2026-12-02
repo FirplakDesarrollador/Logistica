@@ -150,4 +150,12 @@ Orden: sección 0 (enviar resultado; puede ajustar los tipos de dos columnas) �
 
 Sección 0 (2026-12-02): `U_HoraCompOC` es `smallint` (HHMM) y `U_FechaRecepcionMcia` es `datetime` → la tabla los guarda con esos tipos. `Cargas_Log`: Id, Proceso nvarchar(50), Modo varchar(12), Inicio, Fin, Eliminados, Insertados, Error nvarchar(4000) — coincide con el SP. Volumen: 2025 = 9.174 líneas / 4.340 OC; 2026 = 5.915 líneas / 3.244 OC.
 
-Primera carga (desarrollador, 2026-12-02): **2 segundos**. Validación (03_validacion.sql): `pendiente`.
+Primera carga (desarrollador, 2026-12-02): **2 segundos**. Validación (03_validacion.sql, desarrollador 2026-12-02):
+
+| Consulta | Resultado |
+|---|---|
+| V1 bitácora | OK: 11:39:06–11:39:08 (2 s), 15.089 insertados, sin error |
+| V2 volumen | 2025: 23 abiertas (12 OC, 9 proveedores) y 9.151 cerradas (4.332 OC); 2026: 324 abiertas (131 OC, 60 proveedores) y 5.591 cerradas (3.133 OC). Rango 2025-01-07 a 2026-12-28 |
+| V3 alcance | OK: 0 PE, 0 fuera de rango, 0 recibido negativo. 447 líneas cerradas sin entrada (quedarían como CERRADA) |
+| V4 historial | OK: 15.089 versiones ALTA vigentes |
+| V5 vs. query original | OK en líneas: 15.089 = 15.089, 0 faltan. **307 líneas con Recibido distinto y 112 con fecha de cierre de línea distinta** por las correcciones C1–C4 (revisar con V6 y Daniel) |
