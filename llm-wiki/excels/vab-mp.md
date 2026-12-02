@@ -70,4 +70,8 @@ Resueltas (desarrollador, 2026-12-02):
 6. Actualización desde SAP: todos los días a las 11:30 a. m. (Colombia).
 10. Commits en reporting-api firmados como **Milton Rendón <milton.rendon@firplak.com>** (configuración local de ese repo).
 
-Abiertas: reglas de cada estado (validar con Daniel Alfonso Cortés), rango de órdenes que trae la tabla, exclusión de proveedores PE y las observaciones técnicas del query (sección 2). (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+11. **Rango:** «los últimos dos años en curso» (2026-12-02). Interpretación por confirmar: desde el 1 de enero del año anterior hasta hoy, por fecha de entrega de la OC.
+12. **Proveedores PE (extranjeros) excluidos**, como el query (2026-12-02).
+13. **Reglas de estado aprobadas por Daniel Alfonso Cortés** (2026-12-02), según la lectura de la fórmula: PENDIENTE TOTAL/PARCIAL y ATRASADA TOTAL/PARCIAL para líneas abiertas (nada o parte recibida; fecha de entrega por llegar o vencida); CUMPLIDA e INCUMPLIDA para líneas cerradas. Por precisar: el criterio exacto de INCUMPLIDA y qué hacer con CERRADA/REVISAR.
+
+Abiertas: precisiones de 11 y 13, y las observaciones técnicas del query (sección 2). (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
