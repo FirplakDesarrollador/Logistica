@@ -78,9 +78,9 @@ Resueltas (desarrollador, 2026-12-02):
 
 15. Estado: la app lo **calcula** y la persona lo puede **cambiar a mano**; el manual queda fijo hasta que alguien lo **devuelve a automático**. Editar exige **motivo**. El cumplimiento se muestra **con y sin** las ediciones manuales (2026-12-02).
 
-Abiertas: aprobación del diseño (sección 4), CERRADA = sin entradas, fecha de entrega por línea, zona horaria del servidor. (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+Abiertas: confirmar con Daniel CERRADA = sin entradas y fecha de entrega por línea (no afectan el script SQL: la tabla guarda ambas fechas y el estado se calcula en la API); zona horaria del servidor SQL (consulta entregada al desarrollador). (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
 
-## 4. Diseño propuesto (pendiente de aprobación)
+## 4. Diseño (aprobado por el desarrollador el 2026-12-02)
 
 ```text
 SAP FIRPLAK_SA ──(job diario 11:30, SP)──► Planos_Symphony.dbo.Informe_vab_mp            foto actual
