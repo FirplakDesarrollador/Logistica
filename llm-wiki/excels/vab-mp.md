@@ -165,3 +165,52 @@ V6 (muestra de 50 diferencias, 2026-12-02): todas explicadas por dos correccione
 - **C2 — entradas canceladas:** el original contaba la entrada cancelada y su documento de cancelación (ambos con cantidad positiva en PDN1), así que el Recibido salía duplicado (p. ej., OC 2024816 línea 1: 28.000 vs. 14.000; OC 2025253: 64.000 vs. 32.000). También corría la fecha de cierre a la del documento de cancelación (1–3 días después). El valor nuevo cuenta solo entradas vigentes.
 - **C4 — filtro por fecha de la entrada:** OC con entrega en 2025 recibidas en diciembre de 2024 (p. ej., OC 2024344, 2024380): el original filtraba la fecha de la entrada y las dejaba sin fecha de cierre (habrían quedado como CERRADA). El nuevo pone la fecha real.
 - C1 no apareció en la muestra. Verificación sugerida a Daniel en SAP: OC 2024816 (cantidad recibida real) y OC 2024344 (fecha de la entrada).
+
+## 6. Contrato del endpoint (propuesto, pendiente de aprobación)
+
+Repo `reporting-api`, rama `proyecto/vab-mp`. Mismo token (`REPORTING_API_TOKEN`), mismos errores (502 sin detalles internos) y variables nuevas `REPORT_VAB_MP_TABLE_SCHEMA=dbo`, `REPORT_VAB_MP_TABLE=Informe_vab_mp`, `REPORT_VAB_MP_HISTORY_TABLE=Informe_vab_mp_historial`.
+
+**Diferencias con el patrón de facturación:** los filtros, resúmenes y la paginación los hace el servidor de la app de Logística, porque ahí se aplican las ediciones de Supabase (estado manual, correos) y un estado editado debe contar en filtros y resúmenes (decisión 4.3). La API entrega los datos completos; son ~15.000 líneas y cambian una vez al día, así que la app los guarda en memoria hasta la siguiente carga (`loadedAt`).
+
+### `GET /api/v1/vab-mp` — foto actual
+
+Sin parámetros. Respuesta:
+
+```json
+{
+  "loadedAt": "2026-12-02T11:39:08",
+  "today": "2026-12-02",
+  "rows": [
+    {
+      "docEntry": 12345, "lineNum": 0,
+      "orderNumber": 2024816, "lineNumber": 1,
+      "supplierCode": "PN890800788-01", "contactCode": 321,
+      "orderStatus": "Cerrada", "lineStatus": "Cerrada",
+      "postingDate": "2025-01-10", "orderDueDate": "2025-01-31", "lineDueDate": "2025-01-31",
+      "itemCode": "CMPD07-0006-000-0000", "itemDescription": "…",
+      "quantity": 14000, "conversionFactor": 1, "received": 14000, "pending": null,
+      "warehouse": "MP-01", "unitPrice": 120.5, "lineTotal": 1687000,
+      "orderCloseDate": "2025-01-31", "lineCloseDate": "2025-01-31",
+      "commitmentTime": "14:30", "goodsReceiptDate": null,
+      "state": "CUMPLIDA"
+    }
+  ],
+  "suppliers": { "PN890800788-01": { "name": "…", "email": "…", "contactEmails": "a@x.com; b@x.com" } },
+  "contacts":  { "321": { "supplierCode": "PN890800788-01", "name": "…", "email": "…" } },
+  "source": "Planos_Symphony.dbo.Informe_vab_mp"
+}
+```
+
+- `state`: estado **calculado** con la fecha del servidor (`today`) y las reglas de la sección 4.2. La app lo reemplaza por el estado manual cuando existe.
+- `suppliers` y `contacts` van aparte para no repetir los correos en cada línea; la app les aplica las ediciones.
+- `commitmentTime`: `U_HoraCompOC` (HHMM) como `"HH:MM"`; `null` si no hay.
+
+### `GET /api/v1/vab-mp/historial` — versiones de una línea
+
+Parámetros: `docEntry`, `lineNum` (obligatorios). Respuesta: `versions` (de la más reciente a la más antigua) con `validFrom`, `validTo`, `changeType` (`ALTA`/`CAMBIO`), `closeReason` (`CAMBIO`/`NO_APARECE`), los mismos campos de datos de `rows` y `changedFields` (nombres de los campos que cambiaron frente a la versión anterior).
+
+### `GET /api/v1/vab-mp/cumplimiento` — base para medir cumplimiento
+
+Parámetros: `fechaDesde`, `fechaHasta` (obligatorios, por **fecha de entrega de la línea**), `proveedor` (opcional). Usa la **última versión** de cada línea en el historial, así incluye líneas que ya salieron de la foto actual (más de dos años). Respuesta: `rows` con `docEntry`, `lineNum`, `orderNumber`, `lineNumber`, `supplierCode`, `lineDueDate`, `lineStatus`, `lineCloseDate`, `quantity`, `received`, `state` (calculado con la misma regla) y `inCurrentSnapshot`. La app aplica los estados manuales y calcula las dos medidas (con y sin ediciones).
+
+Regla de cumplimiento propuesta (a confirmar con Daniel en las pantallas): `CUMPLIDA / (CUMPLIDA + INCUMPLIDA)` sobre las líneas con fecha de entrega en el periodo; CERRADA (por acuerdo) no cuenta en el denominador.
