@@ -229,3 +229,12 @@ Regla de cumplimiento propuesta (a confirmar con Daniel en las pantallas): `CUMP
 ## 8. Ediciones en Supabase
 
 Migración [`20261202_logistica_vab_mp_ediciones.sql`](../../supabase/migrations/20261202_logistica_vab_mp_ediciones.sql) aplicada (2026-12-02): `vab_mp_estado_manual` (motivo obligatorio, borrar = volver a automático), `vab_mp_correo_proveedor`, `vab_mp_correo_contacto` y `vab_mp_ediciones` (historial por trigger, solo lectura). Probado con sesiones simuladas: historial de FIJAR/CAMBIAR/QUITAR con el usuario puesto por la base; rechaza estado sin motivo, correo inválido, borrar el historial y cuentas que no son @firplak.com.
+
+## 9. Módulo en la app (construido 2026-12-02)
+
+Pantallas aprobadas por el desarrollador: Resumen (`/vab-mp`), Visor (`/vab-mp/visor`), Detalle de línea (`/vab-mp/linea?doc=&linea=`), Cumplimiento (`/vab-mp/cumplimiento`, por defecto el mes actual), Proveedores y correos (`/vab-mp/proveedores`) e Historial de ediciones (`/vab-mp/ediciones`).
+
+- Datos: `src/lib/vab-mp/api.ts` (reporting-api, caché de 10 min en memoria del servidor; la foto pesa ~9 MB), `ediciones.ts` (Supabase, sin caché) y `datos.ts` (unión, filtros, orden por prioridad y cumplimiento). Acciones: `src/app/vab-mp/acciones.ts`.
+- **Regla de cumplimiento** (decidida al construir, el desarrollador la puede cambiar): `CUMPLIDA ÷ (CUMPLIDA + INCUMPLIDA + ATRASADA TOTAL + ATRASADA PARCIAL)`, por fecha de entrega de la línea; PENDIENTE, CERRADA y REVISAR no cuentan. Se muestra con estados de SAP y con ajustes manuales. Código: `cuentaEnCumplimiento` en `src/lib/vab-mp/types.ts`.
+- Correos: vacío en la edición = se usa el de SAP; igual a SAP = no se guarda edición.
+- Verificado: lint, build, 6 rutas protegidas (redirigen al login sin sesión). Diciembre 2026 a la fecha: 256 líneas, 27 cumplidas, 0 incumplidas → 100 %. **Pendiente: revisión del desarrollador con su sesión** (pantallas a 375/820/1440 px y una edición de estado y de correo de prueba).

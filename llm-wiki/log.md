@@ -207,3 +207,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-02] migracion | vab-mp: API desplegada y ediciones en Supabase
 
 - Endpoints del VAB MP desplegados y probados desde la app. Tablas de ediciones aplicadas y probadas. Variables REPORTING_API_URL/TOKEN agregadas a .env.local por el desarrollador.
+
+## [2026-12-02] migracion | vab-mp: módulo construido en la app
+
+- 6 pantallas (resumen, visor, detalle de línea, cumplimiento, proveedores y correos, historial de ediciones) sobre reporting-api + ediciones de Supabase. Módulo registrado en el portal («VAB MP · Abastecimiento de MP», en migración).
+- Regla de cumplimiento: cumplidas ÷ (cumplidas + incumplidas + atrasadas). Pendiente: revisión del desarrollador.
