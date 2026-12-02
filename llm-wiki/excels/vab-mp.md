@@ -60,4 +60,6 @@ Resueltas (desarrollador, 2026-12-02):
 4. **Consulta + edición:** los datos vienen de SAP, pero el área podrá editar algunos campos (por ejemplo, cambiar el estado). Las ediciones viven en la app (Supabase), no en SAP. Qué campos son editables: `pendiente`.
 5. **Hay que guardar historial.** Alcance exacto: `pendiente` (historial de las ediciones, fotos de SAP en el tiempo, o ambos).
 
-Abiertas: 6 a 9 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
+7. **Misma reporting-api** de IndicadoresFirplak (mismo servidor, URL y token), con un **endpoint propio** de Logística (p. ej. `GET /api/v1/vab-mp`). La app de Logística necesitará `REPORTING_API_URL` y `REPORTING_API_TOKEN` en su entorno (solo servidor), y un proxy `src/app/api/vab-mp/route.ts` como el de Indicadores.
+
+Abiertas: 6, 8 y 9 de la lista original (frecuencia, API a usar, ramas en reporting-api, dueño) y los hallazgos de la sección 2.
