@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CalendarClock, CalendarX2, CircleCheck, CircleSlash, ClipboardList, ClipboardPen, ListChecks, TriangleAlert } from "lucide-react";
+import { tienePermiso } from "@/lib/auth/acceso";
 import { MetricCard } from "@/components/MetricCard";
 import GraficoBarras from "@/components/graficos/GraficoBarras";
 import { formatNumber, formatMonthYear } from "@/lib/format";
@@ -9,7 +10,7 @@ import { RUTA, TITULO_MODULO } from "@/lib/razones-incumplimiento-lib/types";
 export const metadata = { title: `${TITULO_MODULO} | Logística Firplak` };
 
 export default async function ResumenPage() {
-  const { ordenes } = await cargarOrdenes();
+  const [{ ordenes }, puedeRegistrar] = await Promise.all([cargarOrdenes(), tienePermiso("razones-incumplimiento-lib.registrar")]);
   const r = resumir(ordenes);
   const historicas = r.total - r.nuevos;
 
@@ -23,7 +24,7 @@ export default async function ResumenPage() {
         </div>
         <div className="billing-heading-actions">
           <Link className="billing-secondary-button" href={`${RUTA}/ordenes`}><ListChecks size={16} aria-hidden="true" /> Ver órdenes</Link>
-          <Link className="billing-primary-button" href={`${RUTA}/registrar`}><ClipboardPen size={16} aria-hidden="true" /> Registrar orden</Link>
+          {puedeRegistrar && <Link className="billing-primary-button" href={`${RUTA}/registrar`}><ClipboardPen size={16} aria-hidden="true" /> Registrar orden</Link>}
         </div>
       </header>
 

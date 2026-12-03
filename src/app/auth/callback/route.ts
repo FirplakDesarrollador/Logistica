@@ -31,5 +31,11 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=dominio", request.url));
   }
 
+  // Deja constancia del ingreso para que el administrador vea a quién le falta asignar perfil.
+  const meta = data.user?.user_metadata ?? {};
+  const nombre = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : null;
+  const { error: errorIngreso } = await supabase.rpc("registrar_ingreso", { p_nombre: nombre });
+  if (errorIngreso) console.error("No se pudo registrar el ingreso", errorIngreso.code, errorIngreso.message);
+
   return NextResponse.redirect(new URL(siguiente, request.url));
 }

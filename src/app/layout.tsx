@@ -9,6 +9,7 @@ import "./styles/logistica.css";
 import "./styles/datos.css";
 import "./styles/razones-incumplimiento-lib.css";
 import "./styles/vab-mp.css";
+import "./styles/admin.css";
 
 const montserrat = Montserrat({ subsets: ["latin"], weight: ["300", "400", "500", "600"], variable: "--font-montserrat", display: "swap" });
 

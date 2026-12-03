@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { tienePermiso } from "@/lib/auth/acceso";
 import ChipEstado from "@/components/vab-mp/ChipEstado";
 import EditarCorreos from "@/components/vab-mp/EditarCorreos";
 import EstadoManualPanel from "@/components/vab-mp/EstadoManualPanel";
@@ -32,7 +33,7 @@ export default async function LineaPage({ searchParams }: { searchParams: Promis
   const lineNum = Number(parametro(params, "linea"));
   if (!Number.isInteger(docEntry) || !Number.isInteger(lineNum)) notFound();
 
-  const visor = await cargarVisor();
+  const [visor, puedeEditar] = await Promise.all([cargarVisor(), tienePermiso("vab-mp.editar")]);
   const l = visor.porLinea.get(claveLinea(docEntry, lineNum));
   if (!l) notFound();
   const [versiones, ediciones] = await Promise.all([leerHistorialLinea(docEntry, lineNum), leerEdicionesDe(TABLAS.estadoManual, claveLinea(docEntry, lineNum))]);
@@ -85,7 +86,7 @@ export default async function LineaPage({ searchParams }: { searchParams: Promis
             Calculado desde SAP: <strong>{l.estadoCalculado}</strong>.
             {l.manual ? <> Fijado a mano en <strong>{l.manual.estado}</strong> por {l.manual.actualizadoPor} el {formatDateTime(l.manual.actualizado)}. Motivo: «{l.manual.motivo}».</> : " No tiene estado manual."}
           </p>
-          <EstadoManualPanel docEntry={l.docEntry} lineNum={l.lineNum} estadoCalculado={l.estadoCalculado} manual={l.manual ? { estado: l.manual.estado, motivo: l.manual.motivo } : null} />
+          {puedeEditar && <EstadoManualPanel docEntry={l.docEntry} lineNum={l.lineNum} estadoCalculado={l.estadoCalculado} manual={l.manual ? { estado: l.manual.estado, motivo: l.manual.motivo } : null} />}
         </section>
 
         <section className="billing-panel" aria-labelledby="titulo-datos">
@@ -114,8 +115,8 @@ export default async function LineaPage({ searchParams }: { searchParams: Promis
           <div><dt>Contacto de la OC</dt><dd>{contacto ? `${contacto.nombre ?? "Sin nombre"} · ${contacto.correo.valor ?? "sin correo"}` : "—"}{contacto?.correo.editado ? <small> (editado)</small> : null}</dd></div>
         </dl>
         <div className="vab-acciones-correo">
-          {proveedor && <EditarCorreos tipo="proveedor" codigo={proveedor.codigo} nombre={proveedor.nombre} correoPrincipal={proveedor.correoPrincipal.valor} correosContactos={proveedor.correosContactos.valor} sapPrincipal={proveedor.correoPrincipal.sap} sapContactos={proveedor.correosContactos.sap} />}
-          {contacto && <EditarCorreos tipo="contacto" codigo={contacto.codigo} nombre={contacto.nombre ?? String(contacto.codigo)} correo={contacto.correo.valor} sapCorreo={contacto.correo.sap} />}
+          {puedeEditar && proveedor && <EditarCorreos tipo="proveedor" codigo={proveedor.codigo} nombre={proveedor.nombre} correoPrincipal={proveedor.correoPrincipal.valor} correosContactos={proveedor.correosContactos.valor} sapPrincipal={proveedor.correoPrincipal.sap} sapContactos={proveedor.correosContactos.sap} />}
+          {puedeEditar && contacto && <EditarCorreos tipo="contacto" codigo={contacto.codigo} nombre={contacto.nombre ?? String(contacto.codigo)} correo={contacto.correo.valor} sapCorreo={contacto.correo.sap} />}
         </div>
       </section>
 

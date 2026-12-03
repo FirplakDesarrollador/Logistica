@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/auth/session";
+import { SIN_PERMISO_MENSAJE, tienePermiso } from "@/lib/auth/acceso";
 import { createClient } from "@/lib/supabase/server";
 import { cargarVisor } from "@/lib/vab-mp/datos";
 import { claveLinea, TABLAS } from "@/lib/vab-mp/ediciones";
@@ -31,6 +32,7 @@ async function lineaExistente(docEntry: number, lineNum: number) {
 /** Fija el estado de una línea a mano (queda fijo hasta volverlo a automático). Motivo obligatorio. */
 export async function fijarEstado(_previo: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
   if (!(await getSessionUser())) return SESION_VENCIDA;
+  if (!(await tienePermiso("vab-mp.editar"))) return { estado: "error", mensaje: SIN_PERMISO_MENSAJE };
   const docEntry = entero(formData.get("docEntry"));
   const lineNum = entero(formData.get("lineNum"));
   const estado = String(formData.get("estado") ?? "") as EstadoVab;
@@ -60,6 +62,7 @@ export async function fijarEstado(_previo: EstadoAccion, formData: FormData): Pr
 /** Quita el estado manual: la línea vuelve al estado calculado desde SAP. */
 export async function volverAutomatico(_previo: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
   if (!(await getSessionUser())) return SESION_VENCIDA;
+  if (!(await tienePermiso("vab-mp.editar"))) return { estado: "error", mensaje: SIN_PERMISO_MENSAJE };
   const docEntry = entero(formData.get("docEntry"));
   const lineNum = entero(formData.get("lineNum"));
   if (docEntry === null || lineNum === null) return { estado: "error", mensaje: "No se identificó la línea." };
@@ -84,6 +87,7 @@ function limpiarCorreos(texto: string): { valor: string | null; error?: string }
 /** Edita los correos del proveedor (aplican a todas sus OC). Vacío = se usa el de SAP. */
 export async function guardarCorreosProveedor(_previo: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
   if (!(await getSessionUser())) return SESION_VENCIDA;
+  if (!(await tienePermiso("vab-mp.editar"))) return { estado: "error", mensaje: SIN_PERMISO_MENSAJE };
   const codigo = String(formData.get("codigo") ?? "").trim();
   const principal = limpiarCorreos(String(formData.get("correoPrincipal") ?? ""));
   const contactos = limpiarCorreos(String(formData.get("correosContactos") ?? ""));
@@ -114,6 +118,7 @@ export async function guardarCorreosProveedor(_previo: EstadoAccion, formData: F
 /** Edita el correo de un contacto de OC (aplica a todas las OC de ese contacto). Vacío = se usa el de SAP. */
 export async function guardarCorreoContacto(_previo: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
   if (!(await getSessionUser())) return SESION_VENCIDA;
+  if (!(await tienePermiso("vab-mp.editar"))) return { estado: "error", mensaje: SIN_PERMISO_MENSAJE };
   const codigo = entero(formData.get("codigo"));
   const correo = limpiarCorreos(String(formData.get("correo") ?? ""));
   if (codigo === null) return { estado: "error", mensaje: "No se identificó el contacto." };

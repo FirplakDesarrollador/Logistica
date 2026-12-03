@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ClipboardPen } from "lucide-react";
+import { tienePermiso } from "@/lib/auth/acceso";
 import EstadoVacio from "@/components/datos/EstadoVacio";
 import FiltrosBorrador, { type CampoFiltro } from "@/components/datos/FiltrosBorrador";
 import Paginacion from "@/components/datos/Paginacion";
@@ -14,6 +15,7 @@ export const metadata = { title: `Órdenes · ${TITULO_MODULO} | Logística Firp
 
 export default async function OrdenesPage({ searchParams }: { searchParams: Promise<ParametrosUrl> }) {
   const params = await searchParams;
+  const puedeRegistrar = await tienePermiso("razones-incumplimiento-lib.registrar");
   const filtros = leerFiltros(params);
   const [{ ordenes }, catalogo] = await Promise.all([cargarOrdenes(), cargarCatalogo()]);
   const filtradas = filtrarOrdenes(ordenes, filtros);
@@ -56,7 +58,7 @@ export default async function OrdenesPage({ searchParams }: { searchParams: Prom
           <p>Todo el histórico del Excel más lo registrado en la plataforma. Lo más reciente aparece primero. Selecciona un número de orden para editarla.</p>
         </div>
         <div className="billing-heading-actions">
-          <Link className="billing-primary-button" href={`${RUTA}/registrar`}><ClipboardPen size={16} aria-hidden="true" /> Registrar orden</Link>
+          {puedeRegistrar && <Link className="billing-primary-button" href={`${RUTA}/registrar`}><ClipboardPen size={16} aria-hidden="true" /> Registrar orden</Link>}
         </div>
       </header>
 
