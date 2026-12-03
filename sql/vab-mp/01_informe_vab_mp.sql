@@ -41,7 +41,7 @@ GO
 SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE
 FROM FIRPLAK_SA.INFORMATION_SCHEMA.COLUMNS
 WHERE (TABLE_NAME = 'OPOR' AND COLUMN_NAME IN ('U_HoraCompOC', 'U_FechaRecepcionMcia', 'CardCode', 'CardName', 'CANCELED', 'CntctCode'))
-   OR (TABLE_NAME = 'POR1' AND COLUMN_NAME IN ('ItemCode', 'Dscription', 'Quantity', 'NumPerMsr', 'WhsCode', 'Price', 'LineTotal', 'ShipDate'))
+   OR (TABLE_NAME = 'POR1' AND COLUMN_NAME IN ('ItemCode', 'Dscription', 'Quantity', 'NumPerMsr', 'unitMsr', 'WhsCode', 'Price', 'LineTotal', 'ShipDate'))
    OR (TABLE_NAME = 'OCRD' AND COLUMN_NAME = 'E_Mail')
    OR (TABLE_NAME = 'OCPR' AND COLUMN_NAME IN ('Name', 'E_MailL'))
 ORDER BY TABLE_NAME, COLUMN_NAME;
@@ -101,6 +101,7 @@ BEGIN
         CorreosContactosProveedor nvarchar(max) NULL,       -- Todos los OCPR.E_MailL del proveedor, separados por '; '
         Huella                   binary(32)     NOT NULL,   -- SHA2_256 de las columnas de datos (detecta cambios)
         FechaCarga               datetime2(0)   NOT NULL,
+        UnidadMedida             nvarchar(100)  NULL,       -- POR1.unitMsr (agregada el 2026-12-03; fuera de la huella)
         CONSTRAINT PK_Informe_vab_mp PRIMARY KEY CLUSTERED (DocEntry, LineNum)
     );
     CREATE NONCLUSTERED INDEX IX_Informe_vab_mp_Proveedor ON dbo.Informe_vab_mp (CodigoProveedor) INCLUDE (EstadoLinea, FechaEntregaLinea);
@@ -141,6 +142,7 @@ BEGIN
         CorreosContactosProveedor nvarchar(max) NULL,
         Huella                   binary(32)     NOT NULL,
         FechaCarga               datetime2(0)   NOT NULL,
+        UnidadMedida             nvarchar(100)  NULL,
         CONSTRAINT PK_Informe_vab_mp_Carga PRIMARY KEY CLUSTERED (DocEntry, LineNum)
     );
     CREATE NONCLUSTERED INDEX IX_Informe_vab_mp_Carga_Proveedor ON dbo.Informe_vab_mp_Carga (CodigoProveedor) INCLUDE (EstadoLinea, FechaEntregaLinea);
@@ -238,7 +240,7 @@ BEGIN
             CAST(o.DocDate AS date)    AS DocDate,
             CAST(o.DocDueDate AS date) AS DocDueDate,
             CAST(l.ShipDate AS date)   AS ShipDate,
-            l.ItemCode, l.Dscription, l.Quantity, l.NumPerMsr, l.WhsCode, l.Price, l.LineTotal,
+            l.ItemCode, l.Dscription, l.Quantity, l.NumPerMsr, l.WhsCode, l.Price, l.LineTotal, l.unitMsr,
             o.U_HoraCompOC                                AS HoraCompromisoOC,
             CAST(o.U_FechaRecepcionMcia AS datetime2(0)) AS FechaRecepcionMercancia,
             o.CntctCode
@@ -315,7 +317,8 @@ BEGIN
             ct.Name                                    AS NombreContactoOC,
             NULLIF(LTRIM(RTRIM(ct.E_MailL)), N'')      AS CorreoContactoOC,
             NULLIF(LTRIM(RTRIM(pr.E_Mail)), N'')       AS CorreoProveedor,
-            NULLIF(cc.Correos, N'')                    AS CorreosContactosProveedor
+            NULLIF(cc.Correos, N'')                    AS CorreosContactosProveedor,
+            NULLIF(LTRIM(RTRIM(l.unitMsr)), N'')       AS UnidadMedida
         INTO #Nuevo
         FROM #Lineas l
         LEFT JOIN #Entradas e ON e.DocEntry = l.DocEntry AND e.LineNum = l.LineNum
@@ -335,7 +338,7 @@ BEGIN
             Cantidad, FactorConversion, Recibido, Pendiente, Almacen, PrecioUnidad, TotalML,
             FechaCierreOrden, FechaCierreLinea, HoraCompromisoOC, FechaRecepcionMercancia,
             CodigoContactoOC, NombreContactoOC, CorreoContactoOC, CorreoProveedor, CorreosContactosProveedor,
-            Huella, FechaCarga)
+            Huella, FechaCarga, UnidadMedida)
         SELECT
             n.DocEntry, n.LineNum, n.NumeroOC, n.NumeroLinea, n.CodigoProveedor, n.NombreProveedor, n.EstadoOrden, n.EstadoLinea,
             n.FechaContabilizacion, n.FechaEntregaOC, n.FechaEntregaLinea, n.CodigoArticulo, n.DescripcionArticulo,
@@ -359,7 +362,8 @@ BEGIN
                 ISNULL(CONVERT(nvarchar(20), n.CodigoContactoOC), N'∅'), N'|', ISNULL(n.NombreContactoOC, N'∅'), N'|',
                 ISNULL(n.CorreoContactoOC, N'∅'), N'|', ISNULL(n.CorreoProveedor, N'∅'), N'|',
                 ISNULL(n.CorreosContactosProveedor, N'∅'))),
-            @Inicio
+            @Inicio,
+            n.UnidadMedida   -- fuera de la huella: agregarla no crea versiones nuevas en el historial
         FROM #Nuevo n;
 
         /* ── Paso 5. Historial e intercambio, en una sola transacción ── */
