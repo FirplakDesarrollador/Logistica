@@ -225,3 +225,17 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Decisiones del desarrollador: app en Vercel; el job del VAB MP corre también a las 06:30 (`sql/vab-mp/04_job_horario_0630.sql`); correo al correo principal del proveedor; días calendario; modo de pruebas con el correo del desarrollador hasta recibir buzones reales.
 - Tabla de tiempos: 98 de 103 filas cruzan exacto con un CardCode; 5 proveedores repetidos con tiempos distintos pendientes de decisión; MATIZ INK con los mismos tiempos en sus dos códigos; los 17 proveedores con líneas abiertas sin tiempos quedan sin notificaciones.
 - Motor programado: pg_cron + pg_net de Supabase llaman un endpoint de la app en Vercel.
+
+## [2026-12-03] migracion | vab-mp: tablas del seguimiento de entregas y tiempos de proveedores
+
+- Migración `20261203_logistica_entregas.sql` aplicada: configuración general (arranca en modo de pruebas, correos y eventos apagados), tiempos por proveedor, solicitudes con token en hash, líneas (una línea + fecha nunca va en dos solicitudes), notificaciones con clave de idempotencia, historial por trigger, ejecuciones con bloqueo y aprobación de reprogramaciones por función (`entregas.aprobar`).
+- Tabla de tiempos cargada: 115 proveedores. 95 activos con CardCode; repetidos con la opción B (la segunda aparición) por decisión del desarrollador; 3 sin CardCode (sin OC en dos años) y 17 con líneas abiertas sin tiempos, inactivos.
+- Migración de RLS por permisos aplicada después del despliegue; probado: sin perfil no se lee nada.
+- Pendiente: unidad de medida (POR1.unitMsr) no está en `dbo.Informe_vab_mp`; hay que agregarla al SP y al endpoint.
+
+## [2026-12-03] migracion | vab-mp: seguimiento de entregas construido
+
+- Página del proveedor con token, panel (solicitudes, detalle, calendario, tiempos, configuración), motor y avisos por Graph. Ver la [ficha, sección 10](excels/vab-mp.md).
+- Migraciones aplicadas: `20261203_logistica_entregas_responder.sql` (respuesta del proveedor en una transacción) y `20261203_logistica_entregas_cron.sql` (pg_cron cada hora de 7:00 a 18:00; la clave se lee de Vault).
+- Unidad de medida en el informe y en reporting-api: hecho por el desarrollador (SQL, SP y despliegue).
+- Pendiente: secreto en Vault, prueba de punta a punta en modo de pruebas y revisión del desarrollador.

@@ -238,3 +238,17 @@ Pantallas aprobadas por el desarrollador: Resumen (`/vab-mp`), Visor (`/vab-mp/v
 - **Regla de cumplimiento** (decidida al construir, el desarrollador la puede cambiar): `CUMPLIDA ÷ (CUMPLIDA + INCUMPLIDA + ATRASADA TOTAL + ATRASADA PARCIAL)`, por fecha de entrega de la línea; PENDIENTE, CERRADA y REVISAR no cuentan. Se muestra con estados de SAP y con ajustes manuales. Código: `cuentaEnCumplimiento` en `src/lib/vab-mp/types.ts`.
 - Correos: vacío en la edición = se usa el de SAP; igual a SAP = no se guarda edición.
 - Verificado: lint, build, 6 rutas protegidas (redirigen al login sin sesión). Diciembre 2026 a la fecha: 256 líneas, 27 cumplidas, 0 incumplidas → 100 %. **Pendiente: revisión del desarrollador con su sesión** (pantallas a 375/820/1440 px y una edición de estado y de correo de prueba).
+
+## 10. Seguimiento de entregas de proveedores (construido 2026-12-03)
+
+Requerimiento: pedir al proveedor que confirme o reprograme la entrega antes de la fecha de la OC. **SAP no se modifica.**
+
+- **Cuándo se pide:** fecha de entrega (`POR1.ShipDate`) − tiempo de aviso del proveedor (días calendario por decisión del desarrollador; configurable). Una solicitud agrupa las líneas de un proveedor con la misma fecha; un correo por proveedor y destinatario. Correo: el principal del proveedor (el editado en *Proveedores y correos* o el de SAP).
+- **Motor** (`src/lib/entregas/motor.ts`): pg_cron (`logistica-entregas-motor`, `0 12-23 * * *` UTC = 7:00–18:00 Colombia) llama `POST /api/entregas/motor` con la clave `ENTREGAS_CRON_SECRET` guardada en Vault (`entregas_cron_secret`). Pasos: revisar contra SAP (recepciones, cierres, cambio de fecha → nueva solicitud), crear y enviar solicitudes desde la hora de envío, reintentar errores (máx. 5), recordatorios, «Sin confirmación» + aviso a Compras al llegar la fecha. Una sola ejecución a la vez; idempotente por claves únicas.
+- **Proveedor:** `/confirmar-entrega/<token>` sin sesión. El token (256 bits) solo se guarda en hash; abrir el enlace no registra nada, solo el POST del formulario (`logistica.entregas_responder`, bloquea la fila y evita respuestas dobles). Reenvíos y recordatorios generan un enlace nuevo y el anterior deja de servir.
+- **Después de responder:** confirma → evento de calendario (Graph, Teams) para Almacén MP y correo; reprograma → correo a Compras y Almacén; Compras aprueba o rechaza en el panel (`entregas.aprobar`) → evento creado/actualizado y aviso.
+- **Panel** (`/vab-mp/entregas`): solicitudes con KPIs y filtros, detalle con notificaciones e historial (aprobar, rechazar, reenviar), calendario día/semana/mes, tiempos de proveedores (`entregas.configurar` edita) y configuración con «Ejecutar ahora» y ejecuciones recientes.
+- **Graph:** app de Entra de Logística con permisos de aplicación `Mail.Send` y `Calendars.ReadWrite` (decisión del desarrollador; se puede restringir a buzones con RBAC de Exchange). Variables: `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `APP_URL`.
+- **Modo de pruebas:** todos los correos y eventos van a los correos de prueba con el destinatario real indicado. Arranca con correos y eventos apagados.
+- **Unidad de medida:** `UnidadMedida` (POR1.unitMsr) agregada a `dbo.Informe_vab_mp` (`sql/vab-mp/05_unidad_medida.sql`) y al endpoint (`unitOfMeasure`). 32 líneas sin unidad en SAP.
+- Teams (mensaje al chat): fase 2, no viable con permisos de aplicación; se evaluará con un flujo de Workflows.
