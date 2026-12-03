@@ -19,7 +19,7 @@ export async function responder(_previo: EstadoRespuesta, formData: FormData): P
   if (!tokenValido(token) || !respuesta) return { estado: "error", mensaje: "El enlace no es válido. Use el botón del correo más reciente." };
 
   const hora = limpiar(formData.get("hora"), 5);
-  if (hora && !HORA.test(hora)) return { estado: "error", mensaje: "Escriba la hora en formato de 24 horas, por ejemplo 14:30." };
+  if (hora && (!HORA.test(hora) || hora < "06:00" || hora > "15:00")) return { estado: "error", mensaje: "Elija una hora entre las 6:00 a. m. y las 3:00 p. m., que es el horario de recepción." };
   const observaciones = limpiar(formData.get("observaciones"), 1000);
   const hoy = hoyColombia();
   let nuevaFecha: string | null = null;

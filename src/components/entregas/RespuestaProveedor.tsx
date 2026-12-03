@@ -7,6 +7,25 @@ import { responder, type EstadoRespuesta } from "@/app/confirmar-entrega/accione
 
 const INICIAL: EstadoRespuesta = { estado: "inicial", mensaje: "" };
 
+// Horario de recepción de Almacén MP: 6:00 a. m. a 3:00 p. m., cada 30 minutos. Toda la caja abre la lista.
+const HORAS = Array.from({ length: 19 }, (_, i) => {
+  const minutos = 6 * 60 + i * 30;
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  const valor = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  const texto = `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")} ${h < 12 ? "a. m." : "p. m."}`;
+  return { valor, texto };
+});
+
+function SelectorHora(props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) {
+  return (
+    <select {...props} name="hora" defaultValue="">
+      <option value="">Sin hora definida</option>
+      {HORAS.map((h) => <option key={h.valor} value={h.valor}>{h.texto}</option>)}
+    </select>
+  );
+}
+
 // Formulario del proveedor: elegir y CONFIRMAR explícitamente (POST). Abrir el enlace no registra nada.
 export default function RespuestaProveedor({ token, inicial, hoy }: { token: string; inicial: "confirma" | "reprograma" | null; hoy: string }) {
   const [opcion, setOpcion] = useState<"confirma" | "reprograma" | null>(inicial);
@@ -38,8 +57,8 @@ export default function RespuestaProveedor({ token, inicial, hoy }: { token: str
 
       {opcion === "confirma" && (
         <>
-          <Campo id="hora" etiqueta="Hora estimada de llegada" ayuda="Opcional. Formato de 24 horas.">
-            {(props) => <input {...props} name="hora" type="time" />}
+          <Campo id="hora" etiqueta="Hora estimada de llegada" ayuda="Opcional. Recibimos de 6:00 a. m. a 3:00 p. m.">
+            {(props) => <SelectorHora {...props} />}
           </Campo>
           <Campo id="observaciones" etiqueta="Observaciones" ayuda="Opcional.">
             {(props) => <textarea {...props} name="observaciones" rows={2} maxLength={1000} />}
@@ -52,8 +71,8 @@ export default function RespuestaProveedor({ token, inicial, hoy }: { token: str
           <Campo id="nuevaFecha" etiqueta="Nueva fecha propuesta de entrega" obligatorio ayuda="No puede ser una fecha pasada.">
             {(props) => <input {...props} name="nuevaFecha" type="date" min={hoy} required />}
           </Campo>
-          <Campo id="hora" etiqueta="Hora estimada" ayuda="Opcional. Formato de 24 horas.">
-            {(props) => <input {...props} name="hora" type="time" />}
+          <Campo id="hora" etiqueta="Hora estimada" ayuda="Opcional. Recibimos de 6:00 a. m. a 3:00 p. m.">
+            {(props) => <SelectorHora {...props} />}
           </Campo>
           <Campo id="motivo" etiqueta="Motivo de la reprogramación" obligatorio>
             {(props) => <textarea {...props} name="motivo" rows={3} required minLength={3} maxLength={1000} />}

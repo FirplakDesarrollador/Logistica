@@ -239,3 +239,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Migraciones aplicadas: `20261203_logistica_entregas_responder.sql` (respuesta del proveedor en una transacción) y `20261203_logistica_entregas_cron.sql` (pg_cron cada hora de 7:00 a 18:00; la clave se lee de Vault).
 - Unidad de medida en el informe y en reporting-api: hecho por el desarrollador (SQL, SP y despliegue).
 - Pendiente: secreto en Vault, prueba de punta a punta en modo de pruebas y revisión del desarrollador.
+
+## [2026-12-03] verificacion | vab-mp: prueba de punta a punta del seguimiento de entregas
+
+- Prueba en modo de pruebas con un solo proveedor activo: el motor (disparado por pg_cron/Vault → Vercel) creó la solicitud, envió el correo por Graph; el desarrollador confirmó por el enlace y salieron el evento de calendario y el aviso a Almacén MP. Sin errores.
+- Después se dejó todo como estaba (95 proveedores activos, correos y eventos apagados, sin solicitudes ni ejecuciones).
+- Decisión del desarrollador: la hora de llegada se elige de una lista de 6:00 a. m. a 3:00 p. m. (cada 30 min), horario de recepción de Almacén MP; el servidor rechaza horas fuera de ese rango.
