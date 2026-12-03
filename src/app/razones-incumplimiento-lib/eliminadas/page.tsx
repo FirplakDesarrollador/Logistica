@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { tienePermiso } from "@/lib/auth/acceso";
 import EstadoVacio from "@/components/datos/EstadoVacio";
 import RestaurarOrden from "@/components/razones-incumplimiento-lib/RestaurarOrden";
 import { CeldaFecha } from "@/components/razones-incumplimiento-lib/TablaOrdenes";
@@ -9,7 +10,7 @@ import { ORIGEN_LABEL, RUTA, TITULO_MODULO } from "@/lib/razones-incumplimiento-
 export const metadata = { title: `Órdenes eliminadas · ${TITULO_MODULO} | Logística Firplak` };
 
 export default async function EliminadasPage() {
-  const { eliminadas } = await cargarOrdenes();
+  const [{ eliminadas }, puedeRestaurar] = await Promise.all([cargarOrdenes(), tienePermiso("razones-incumplimiento-lib.registrar")]);
 
   return (
     <>
@@ -58,7 +59,7 @@ export default async function EliminadasPage() {
                     <td>{e.orden ? <span className={`modulo-origen ${e.orden.origen}`}>{ORIGEN_LABEL[e.orden.origen]}</span> : <span className="modulo-sin-marca">—</span>}</td>
                     <td className="modulo-celda-comentario">{e.motivo ?? <span className="modulo-sin-marca">Sin motivo</span>}</td>
                     <td>{formatDateTime(e.eliminado)}<small>{e.eliminadoPor}</small></td>
-                    <td><RestaurarOrden noOrden={e.noOrden} /></td>
+                    <td>{puedeRestaurar ? <RestaurarOrden noOrden={e.noOrden} /> : null}</td>
                   </tr>
                 ))}
               </tbody>

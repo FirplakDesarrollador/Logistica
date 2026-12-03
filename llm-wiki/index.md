@@ -46,6 +46,7 @@ Cada Excel tiene su ficha en `excels/<slug>.md` ([plantilla](../.claude/skills/m
 - [Arquitectura](arquitectura.md): stack, carpetas y de dónde viene cada pieza.
 - [ADR-001: demo sin base de datos](decisiones/ADR-001-demo-sin-base-de-datos.md) (reemplazada).
 - [ADR-002: Supabase Manufactura, schema logistica y Microsoft 365](decisiones/ADR-002-supabase-manufactura.md).
+- [ADR-003: permisos por perfil y acción](decisiones/ADR-003-permisos.md).
 
 ### Diseño
 

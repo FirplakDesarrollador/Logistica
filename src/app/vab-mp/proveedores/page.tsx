@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { tienePermiso } from "@/lib/auth/acceso";
 import EstadoVacio from "@/components/datos/EstadoVacio";
 import FiltrosBorrador, { type CampoFiltro } from "@/components/datos/FiltrosBorrador";
 import Paginacion from "@/components/datos/Paginacion";
@@ -24,7 +25,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
   const params = await searchParams;
   const q = parametro(params, "q").slice(0, 80);
   const soloEditados = parametro(params, "editados") === "si";
-  const visor = await cargarVisor();
+  const [visor, puedeEditar] = await Promise.all([cargarVisor(), tienePermiso("vab-mp.editar")]);
 
   const ordenesPorProveedor = new Map<string, number>();
   for (const l of visor.lineas) ordenesPorProveedor.set(l.supplierCode, (ordenesPorProveedor.get(l.supplierCode) ?? 0) + 1);
@@ -95,14 +96,14 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
                             {(contactosPorProveedor.get(p.codigo) ?? []).map((c) => (
                               <li key={c.codigo}>
                                 <span><strong>{c.nombre ?? `Contacto ${c.codigo}`}</strong> <ValorCorreo correo={c.correo} /></span>
-                                <EditarCorreos tipo="contacto" codigo={c.codigo} nombre={c.nombre ?? String(c.codigo)} correo={c.correo.valor} sapCorreo={c.correo.sap} />
+                                {puedeEditar && <EditarCorreos tipo="contacto" codigo={c.codigo} nombre={c.nombre ?? String(c.codigo)} correo={c.correo.valor} sapCorreo={c.correo.sap} />}
                               </li>
                             ))}
                           </ul>
                         ) : <span className="modulo-sin-marca">Sin contactos asignados</span>}
                       </td>
                       <td>
-                        <EditarCorreos tipo="proveedor" codigo={p.codigo} nombre={p.nombre} correoPrincipal={p.correoPrincipal.valor} correosContactos={p.correosContactos.valor} sapPrincipal={p.correoPrincipal.sap} sapContactos={p.correosContactos.sap} />
+                        {puedeEditar && <EditarCorreos tipo="proveedor" codigo={p.codigo} nombre={p.nombre} correoPrincipal={p.correoPrincipal.valor} correosContactos={p.correosContactos.valor} sapPrincipal={p.correoPrincipal.sap} sapContactos={p.correosContactos.sap} />}
                       </td>
                     </tr>
                   ))}

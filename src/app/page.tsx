@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FileSpreadsheet, LayoutGrid, LogOut, Route, ShieldCheck, Truck } from "lucide-react";
+import { FileSpreadsheet, LayoutGrid, Lock, LogOut, Route, ShieldCheck, Truck } from "lucide-react";
 import BrandPeak from "@/components/BrandPeak";
 import { logout } from "@/app/actions";
+import { obtenerAcceso } from "@/lib/auth/acceso";
+import { puedeVerModulo } from "@/lib/auth/permisos";
 import { getSessionUser } from "@/lib/auth/session";
 import { estadoLabel, modulos } from "@/lib/modulos";
 
@@ -21,7 +23,8 @@ function initialsFrom(name: string) {
 }
 
 export default async function PortalPage() {
-  const user = await getSessionUser();
+  const [user, acceso] = await Promise.all([getSessionUser(), obtenerAcceso()]);
+  const visibles = modulos.filter((m) => puedeVerModulo(acceso, m.slug));
   const name = user?.name ?? "Usuario Firplak";
 
   return (
@@ -33,6 +36,7 @@ export default async function PortalPage() {
         </div>
         <div className="portal-welcome"><span>Hola,</span><strong>{name}</strong><small>{user?.email}</small></div>
         <span className="portal-avatar" aria-hidden="true">{initialsFrom(name)}</span>
+        {acceso.esAdmin && <Link className="portal-logout" href="/admin/permisos"><ShieldCheck size={15} /> Permisos</Link>}
         <form action={logout}><button className="portal-logout" type="submit"><LogOut size={15} /> Cerrar sesión</button></form>
       </header>
 
@@ -51,16 +55,16 @@ export default async function PortalPage() {
             <span className="portal-section-kicker"><LayoutGrid size={14} /> MÓDULOS</span>
             <h2>Información disponible</h2>
           </div>
-          {modulos.length === 0 ? (
+          {visibles.length === 0 ? (
             <div className="portal-empty">
               <BrandPeak className="brand-peak" />
-              <FileSpreadsheet size={28} aria-hidden="true" />
-              <h3>Aún no hay módulos publicados</h3>
-              <p>El primer módulo aparecerá aquí cuando se migre el primer Excel de Logística.</p>
+              {modulos.length === 0 ? <FileSpreadsheet size={28} aria-hidden="true" /> : <Lock size={28} aria-hidden="true" />}
+              <h3>{modulos.length === 0 ? "Aún no hay módulos publicados" : "Todavía no tienes módulos asignados"}</h3>
+              <p>{modulos.length === 0 ? "El primer módulo aparecerá aquí cuando se migre el primer Excel de Logística." : "Pídele al administrador de la plataforma que te asigne el perfil de tu cargo. Tu ingreso ya quedó registrado."}</p>
             </div>
           ) : (
             <div className="access-grid">
-              {modulos.map(({ slug, titulo, descripcion, estado, href, icon: Icon }) => (
+              {visibles.map(({ slug, titulo, descripcion, estado, href, icon: Icon }) => (
                 <Link key={slug} className="access-card" href={href}>
                   <span className="access-icon"><Icon /></span>
                   <span className="access-card-copy">

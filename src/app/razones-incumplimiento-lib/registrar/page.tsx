@@ -3,11 +3,14 @@ import { buscarOrden, cargarCatalogo } from "@/lib/razones-incumplimiento-lib/da
 import { aOrdenFormulario } from "@/lib/razones-incumplimiento-lib/formulario";
 import { leerNoOrden, rangoFechaFormulario } from "@/lib/razones-incumplimiento-lib/reglas";
 import { TITULO_MODULO } from "@/lib/razones-incumplimiento-lib/types";
+import { SinAcceso } from "@/components/ModuloShell";
+import { tienePermiso } from "@/lib/auth/acceso";
 import RegistroForm from "@/components/razones-incumplimiento-lib/RegistroForm";
 
 export const metadata = { title: `Registrar orden · ${TITULO_MODULO} | Logística Firplak` };
 
 export default async function RegistrarPage({ searchParams }: { searchParams: Promise<ParametrosUrl> }) {
+  if (!(await tienePermiso("razones-incumplimiento-lib.registrar"))) return <SinAcceso texto="Registrar, editar o eliminar órdenes requiere el permiso «Registrar» del módulo. Pídeselo al administrador de la plataforma." />;
   const params = await searchParams;
   const catalogo = await cargarCatalogo();
   const noInicial = leerNoOrden(parametro(params, "orden"));

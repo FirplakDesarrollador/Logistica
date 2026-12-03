@@ -212,3 +212,16 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - 6 pantallas (resumen, visor, detalle de línea, cumplimiento, proveedores y correos, historial de ediciones) sobre reporting-api + ediciones de Supabase. Módulo registrado en el portal («VAB MP · Abastecimiento de MP», en migración).
 - Regla de cumplimiento: cumplidas ÷ (cumplidas + incumplidas + atrasadas). Pendiente: revisión del desarrollador.
+
+## [2026-12-03] decision | Permisos por perfil y acción
+
+- Perfiles con permisos `<módulo>.<acción>`, varios por persona, administradores y motivo obligatorio en cada cambio. Ver [ADR-003](decisiones/ADR-003-permisos.md).
+- Aplicada la migración de estructura (no cambia el acceso actual). La de RLS se aplica después de desplegar la app.
+- Pantalla `/admin/permisos` (personas, perfiles, historial). Módulos y acciones validan el permiso.
+
+## [2026-12-03] decision | vab-mp: confirmación automática de entregas (inicio)
+
+- Requerimiento recibido: el proveedor confirma o reprograma la entrega por un enlace con token; eventos de Teams y avisos a Almacén MP y Compras. Sin escribir en SAP.
+- Decisiones del desarrollador: app en Vercel; el job del VAB MP corre también a las 06:30 (`sql/vab-mp/04_job_horario_0630.sql`); correo al correo principal del proveedor; días calendario; modo de pruebas con el correo del desarrollador hasta recibir buzones reales.
+- Tabla de tiempos: 98 de 103 filas cruzan exacto con un CardCode; 5 proveedores repetidos con tiempos distintos pendientes de decisión; MATIZ INK con los mismos tiempos en sus dos códigos; los 17 proveedores con líneas abiertas sin tiempos quedan sin notificaciones.
+- Motor programado: pg_cron + pg_net de Supabase llaman un endpoint de la app en Vercel.
