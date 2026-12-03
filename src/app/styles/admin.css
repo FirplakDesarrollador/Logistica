@@ -5,8 +5,9 @@
 .admin-resultado { align-items: center; display: flex; font-size: .75rem; font-weight: 600; gap: var(--space-1); margin-top: var(--space-1); }
 .admin-resultado.ok { color: var(--success); }
 .admin-resultado.error { color: var(--danger); }
-.admin-formulario { max-height: min(70vh, 640px); overflow-y: auto; padding-right: var(--space-1); }
-.admin-opciones { border: 1px solid var(--color-border); border-radius: var(--radius-sm); margin: 0; padding: var(--space-2) var(--space-4); }
+.admin-formulario { max-height: min(70vh, 640px); overflow-x: hidden; overflow-y: auto; padding-right: var(--space-1); }
+.admin-opciones { border: 1px solid var(--color-border); border-radius: var(--radius-sm); margin: 0; min-width: 0; padding: var(--space-2) var(--space-4); }
+.admin-opciones .form-casilla span { min-width: 0; overflow-wrap: anywhere; }
 .admin-opciones legend { color: var(--color-text); font-size: .875rem; font-weight: 600; padding: 0 var(--space-1); }
 .admin-perfiles { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 .admin-perfil { display: flex; flex-direction: column; gap: var(--space-2); }
