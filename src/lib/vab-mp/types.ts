@@ -72,6 +72,8 @@ export type ApiFila = {
   received: number;
   pending: number | null;
   warehouse: string;
+  /** POR1.unitMsr (reporting-api desde d4ca7ba; vacío si la API aún no la trae). */
+  unitOfMeasure?: string | null;
   unitPrice: number | null;
   lineTotal: number | null;
   orderCloseDate: string | null;

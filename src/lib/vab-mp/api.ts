@@ -58,3 +58,9 @@ export function leerCumplimiento(fechaDesde: string, fechaHasta: string): Promis
     pedir<{ today: string; rows: ApiCumplimientoFila[] }>("/api/v1/vab-mp/cumplimiento", { fechaDesde, fechaHasta }),
   );
 }
+
+/** Foto actual sin caché (motor de entregas: decide envíos con lo último de SAP) y refresca la caché. */
+export function leerReporteFresco(): Promise<ApiReporte> {
+  cache.delete("reporte");
+  return leerReporte();
+}
