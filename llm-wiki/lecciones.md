@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-09
+updated: 2026-12-04
 ---
 
 # Lecciones de las migraciones
@@ -18,7 +18,7 @@ Formato de cada entrada:
 - Apariciones: <slug>, <slug>… (N)
 ```
 
-Excel analizados: 1 ([razones-incumplimiento-lib](excels/razones-incumplimiento-lib.md)).
+Excel analizados: 2 ([razones-incumplimiento-lib](excels/razones-incumplimiento-lib.md), [vab-mp](excels/vab-mp.md)).
 
 ## Problemas de datos
 
@@ -140,6 +140,32 @@ Excel analizados: 1 ([razones-incumplimiento-lib](excels/razones-incumplimiento-
 - Detección: "Tablas: … (con filtro guardado)" en "Salud del archivo".
 - Solución: usar ese filtro como pista de la vista principal del módulo.
 - Apariciones: razones-incumplimiento-lib (filtro por razón) (1)
+
+### Fórmula que mezcla filas de otra hoja
+- Síntoma: una columna calculada (p. ej. ESTADO) usa celdas de la misma fila en la primera condición y de otra hoja (desplazada) en las siguientes.
+- Detección: leer la fórmula completa de la fila 2 y comparar las referencias de cada condición.
+- Solución: no confiar en los conteos del Excel; reescribir la regla con el área y validarla contra la fuente (SAP).
+- Código: reglas de estado de `vab-mp` (API).
+- Apariciones: vab-mp (1)
+
+### Excel que es una foto de una consulta de SAP
+- Síntoma: Power Query lee un archivo exportado de SAP; no hay captura manual.
+- Solución: no migrar el archivo sino la consulta: SP + tabla de informe con historial en SQL Server, endpoint en reporting-api y ediciones del área en Supabase (ver «Datos desde SAP» en el playbook). Verificar con 1–2 órdenes revisadas por el desarrollador directamente en SAP.
+- Apariciones: vab-mp (1)
+
+## Automatizaciones
+
+### Vencimiento por fecha: comparar con «menor que hoy»
+- Síntoma: el mismo día de entrega, el motor marcó «Sin confirmación» solicitudes recién enviadas y avisó a Compras.
+- Causa: `fecha <= hoy`. Una fecha vence cuando **pasa** el día.
+- Solución: `fecha < hoy`; probar el motor con una fecha igual a hoy antes de salir a producción.
+- Código: `vencer` en `src/lib/entregas/motor.ts`.
+- Apariciones: vab-mp (1)
+
+### Prueba de punta a punta con un solo destinatario real
+- Patrón: modo de pruebas + un solo proveedor activo; el desarrollador responde por el enlace; luego SQL de limpieza que el desarrollador corre y el agente verifica.
+- Por qué: prueba Graph, pg_cron, Vault y el enlace público sin escribir a proveedores reales.
+- Apariciones: vab-mp (1)
 
 ## Diseño
 

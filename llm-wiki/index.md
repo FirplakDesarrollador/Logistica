@@ -39,7 +39,7 @@ Cada Excel tiene su ficha en `excels/<slug>.md` ([plantilla](../.claude/skills/m
 | Excel | Slug | Fase | Estado |
 |---|---|---|---|
 | [Razones incumplimiento lib.xlsx](excels/razones-incumplimiento-lib.md) | `razones-incumplimiento-lib` | 4 (módulo construido; falta conciliación) | en-migracion |
-| [VAB MP.xlsm](excels/vab-mp.md) | `vab-mp` | 1 (análisis, con query de SAP) | en-migracion |
+| [VAB MP.xlsm](excels/vab-mp.md) | `vab-mp` | 6 (cerrado; en producción con seguimiento de entregas) | migrado |
 
 ### Arquitectura y decisiones
 

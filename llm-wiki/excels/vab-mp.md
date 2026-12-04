@@ -1,7 +1,7 @@
 ---
-status: en-migracion
-fase: 1
-updated: 2026-12-02
+status: migrado
+fase: 6
+updated: 2026-12-04
 playbook: v0.1 (con pasos agregados después de razones-incumplimiento-lib)
 sources:
   - ../../excels-origen/vab-mp/origen.json
@@ -252,3 +252,15 @@ Requerimiento: pedir al proveedor que confirme o reprograme la entrega antes de 
 - **Modo de pruebas:** todos los correos y eventos van a los correos de prueba con el destinatario real indicado. Arranca con correos y eventos apagados.
 - **Unidad de medida:** `UnidadMedida` (POR1.unitMsr) agregada a `dbo.Informe_vab_mp` (`sql/vab-mp/05_unidad_medida.sql`) y al endpoint (`unitOfMeasure`). 32 líneas sin unidad en SAP.
 - Teams (mensaje al chat): fase 2, no viable con permisos de aplicación; se evaluará con un flujo de Workflows.
+
+## 11. Cierre (2026-12-04)
+
+Cerrado por decisión del desarrollador después de revisar las ejecuciones en producción del 2026-12-04.
+
+- **En producción:** visor, cumplimiento, ediciones (Supabase) y seguimiento de entregas. Primer día: 27 solicitudes, 21 correos a proveedores, 2 entregas confirmadas (evento de calendario y aviso a Almacén MP sin errores) y 1 solicitud cerrada sola por la conciliación con SAP (entrega recibida, de 11:30 a. m.). Ejecuciones de pg_cron de 9:00 a 13:00 sin errores.
+- **Incidente del paso a producción** (vencimiento el mismo día) corregido y verificado: ver `log.md`, 2026-12-04.
+- **Conciliación:** no hay KPIs del Excel para comparar (el Excel es una foto de SAP con una fórmula de estado defectuosa, sección 2). Se verificó contra SAP: OC 2024816 (C2) y conteo de estados de la sección 7.
+- **Queda abierto (no bloquea el cierre):**
+  - `06. PLANEACIÓN DE ABASTECIMIENTO MP/SEGUIMIENTO OC/VAB.xlsx` no se revisó (sección 0).
+  - Mensaje al chat de Teams: fase 2 (Workflows), cuando el desarrollador lo pida.
+  - Correo de Compras para «Sin confirmación» y reprogramaciones: configurado en *Configuración de entregas*; cambiarlo ahí si cambia la persona.
