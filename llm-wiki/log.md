@@ -245,3 +245,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Prueba en modo de pruebas con un solo proveedor activo: el motor (disparado por pg_cron/Vault → Vercel) creó la solicitud, envió el correo por Graph; el desarrollador confirmó por el enlace y salieron el evento de calendario y el aviso a Almacén MP. Sin errores.
 - Después se dejó todo como estaba (95 proveedores activos, correos y eventos apagados, sin solicitudes ni ejecuciones).
 - Decisión del desarrollador: la hora de llegada se elige de una lista de 6:00 a. m. a 3:00 p. m. (cada 30 min), horario de recepción de Almacén MP; el servidor rechaza horas fuera de ese rango.
+
+## [2026-12-04] incidente | vab-mp: paso a producción del seguimiento de entregas
+
+- Activado en producción a las 8:21 (remitente auxiliaralmacenmp@firplak.com, sin modo de pruebas). Primera ejecución: 27 solicitudes, 47 líneas, 21 correos a proveedores sin errores.
+- Error: 14 solicitudes con entrega el mismo día se marcaron «Sin confirmación» en la misma ejecución y se enviaron 14 avisos a Compras. Causa: el paso de vencimiento usaba `fecha_entrega <= hoy`. Corregido a `< hoy` (se vence cuando pasa el día). Se pausó pg_cron hasta desplegar, se devolvieron las 14 a «Pendiente de confirmación» y se liberaron las claves de esos avisos para que el aviso real salga si de verdad no responden.
