@@ -270,9 +270,9 @@ export async function reenviarGrupos(db: Db, config: ConfigEntregas, solicitudes
   }
 }
 
-/** 5. Llegó la fecha sin respuesta: «Sin confirmación» y aviso a Compras. */
+/** 5. Pasó el día de entrega sin respuesta: «Sin confirmación» y aviso a Compras (el mismo día todavía puede responder). */
 async function vencer(db: Db, config: ConfigEntregas, hoy: string, sumar: (k: string, n?: number) => void) {
-  const sinRespuesta = (await leerSolicitudes(db, ["notificacion_enviada"])).filter((s) => s.fecha_entrega <= hoy);
+  const sinRespuesta = (await leerSolicitudes(db, ["notificacion_enviada"])).filter((s) => s.fecha_entrega < hoy);
   if (!sinRespuesta.length) return;
   const lineas = await leerLineas(db, sinRespuesta.map((s) => s.id));
   for (const s of sinRespuesta) {
@@ -286,7 +286,7 @@ async function vencer(db: Db, config: ConfigEntregas, hoy: string, sumar: (k: st
       solicitudId: s.id, tipo: "sin_respuesta", para: config.correos_compras, clave: `sin_respuesta:${s.id}`,
       asunto: `Sin confirmación del proveedor | ${s.nombre_proveedor} | OC ${oc}`,
       html: (aviso) => correoInterno("ENTREGA SIN CONFIRMACIÓN DEL PROVEEDOR",
-        [`El proveedor no respondió la solicitud de confirmación${s.recordatorios ? ` ni ${s.recordatorios === 1 ? "el recordatorio" : `los ${s.recordatorios} recordatorios`}` : ""} y llegó la fecha programada.`],
+        [`El proveedor no respondió la solicitud de confirmación${s.recordatorios ? ` ni ${s.recordatorios === 1 ? "el recordatorio" : `los ${s.recordatorios} recordatorios`}` : ""} y ya pasó la fecha programada.`],
         [["Proveedor", s.nombre_proveedor], ["Orden de compra", oc], ["Fecha programada", formatDateLong(s.fecha_entrega)], ["Destinatario", s.destinatario]],
         propias, { texto: "Ver la solicitud", href: `${urlApp()}${RUTA_ENTREGAS}/solicitud?id=${s.id}` }, aviso),
     });
