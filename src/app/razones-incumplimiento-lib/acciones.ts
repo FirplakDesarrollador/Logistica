@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/auth/session";
+import { SIN_PERMISO_MENSAJE, tienePermiso } from "@/lib/auth/acceso";
 import { hoyColombia, sumarDias } from "@/lib/consulta";
 import { createClient } from "@/lib/supabase/server";
 import { buscarOrden, cargarCatalogo } from "@/lib/razones-incumplimiento-lib/datos";
@@ -15,6 +16,8 @@ export type EstadoGuardado = {
   guardado?: { noOrden: number; accion: "registrada" | "actualizada" | "restaurada" };
 };
 
+const REGISTRAR = "razones-incumplimiento-lib.registrar";
+
 /**
  * Guarda una orden desde el formulario. Si el No. de orden ya existe (en el histórico o en la plataforma),
  * se edita ese registro; el histórico migrado no se modifica: la edición queda en logistica.razones_lib_registros y prevalece.
@@ -22,6 +25,7 @@ export type EstadoGuardado = {
 export async function guardarOrden(_previo: EstadoGuardado, formData: FormData): Promise<EstadoGuardado> {
   const usuario = await getSessionUser();
   if (!usuario) return { estado: "error", mensaje: "Tu sesión expiró. Vuelve a ingresar para guardar la orden.", errores: {} };
+  if (!(await tienePermiso(REGISTRAR))) return { estado: "error", mensaje: SIN_PERMISO_MENSAJE, errores: {} };
 
   const datos: DatosFormulario = {
     noOrden: String(formData.get("noOrden") ?? ""),
@@ -67,6 +71,7 @@ export type EstadoEliminacion = { estado: "inicial" | "error" | "ok"; mensaje: s
  */
 export async function eliminarOrden(_previo: EstadoEliminacion, formData: FormData): Promise<EstadoEliminacion> {
   if (!(await getSessionUser())) return { estado: "error", mensaje: "Tu sesión expiró. Vuelve a ingresar para eliminar la orden." };
+  if (!(await tienePermiso(REGISTRAR))) return { estado: "error", mensaje: SIN_PERMISO_MENSAJE };
 
   const noOrden = leerNoOrden(String(formData.get("noOrden") ?? ""));
   if (noOrden === null) return { estado: "error", mensaje: "El número de orden no es válido." };
@@ -92,6 +97,7 @@ export type EstadoRestauracion = { estado: "inicial" | "error" | "ok"; mensaje: 
 /** Restaura una orden eliminada: quita la marca de borrado lógico y vuelve a aparecer con los datos que tenía. */
 export async function restaurarOrden(_previo: EstadoRestauracion, formData: FormData): Promise<EstadoRestauracion> {
   if (!(await getSessionUser())) return { estado: "error", mensaje: "Tu sesión expiró. Vuelve a ingresar para restaurar la orden." };
+  if (!(await tienePermiso(REGISTRAR))) return { estado: "error", mensaje: SIN_PERMISO_MENSAJE };
   const noOrden = leerNoOrden(String(formData.get("noOrden") ?? ""));
   if (noOrden === null) return { estado: "error", mensaje: "El número de orden no es válido." };
 

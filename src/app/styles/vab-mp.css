@@ -1,0 +1,39 @@
+/* VAB MP (Visor de Abastecimiento de MP). Solo tokens de globals.css (docs/manual-identidad-web.md).
+   Los colores funcionales comunican estado y siempre van con el texto del estado. */
+
+.vab-estado { align-items: center; border-radius: var(--radius-pill); display: inline-flex; font-size: .75rem; font-weight: 600; gap: var(--space-1); padding: 2px 10px; white-space: nowrap; }
+.vab-estado.pendiente { background: var(--navy-50); color: var(--navy-700); }
+.vab-estado.atrasada { background: rgb(138 100 32 / .12); color: var(--warning); }
+.vab-estado.cumplida { background: rgb(61 110 85 / .1); color: var(--success); }
+.vab-estado.incumplida { background: rgb(158 67 53 / .08); color: var(--danger); }
+.vab-estado.cerrada { background: var(--sage-50); color: var(--sage-800); }
+.vab-estado.revisar { background: var(--gray-100); color: var(--color-text-muted); outline: 1px dashed var(--color-border-control); }
+
+.vab-tabla td.num, .vab-tabla th.num { font-variant-numeric: tabular-nums; text-align: right; }
+.vab-celda-texto { max-width: 280px; min-width: 180px; white-space: normal !important; }
+.vab-celda-correo { max-width: 320px; min-width: 200px; white-space: normal !important; word-break: break-word; }
+.vab-correo { display: block; }
+.vab-editado { color: var(--color-accent-text) !important; font-weight: 600; }
+.vab-guardado { color: var(--success); display: block; font-size: .75rem; font-weight: 600; margin-top: var(--space-1); }
+
+.vab-contactos { display: flex; flex-direction: column; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.vab-contactos li { align-items: flex-start; display: flex; gap: var(--space-2); justify-content: space-between; }
+.vab-contactos li > span { min-width: 0; }
+
+/* Detalle de una línea */
+.vab-datos { display: grid; gap: var(--space-3) var(--space-5); grid-template-columns: minmax(0, 1fr); margin: 0; }
+@container (min-width: 520px) { .vab-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vab-datos div { border-bottom: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 2px; padding-bottom: var(--space-2); }
+.vab-datos dt { color: var(--color-text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.vab-datos dd { color: var(--color-text); font-size: .9375rem; margin: 0; word-break: break-word; }
+.vab-datos small { color: var(--color-accent-text); font-weight: 600; }
+
+.vab-estado-panel { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); }
+.vab-estado-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.vab-acciones-correo { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+
+.vab-linea-tiempo { border-left: 2px solid var(--color-border); display: flex; flex-direction: column; gap: var(--space-4); list-style: none; margin: var(--space-2) 0 0; padding: 0 0 0 var(--space-4); }
+.vab-linea-tiempo li { display: flex; flex-direction: column; gap: 2px; position: relative; }
+.vab-linea-tiempo li::before { background: var(--color-accent); border-radius: 50%; content: ""; height: 8px; left: calc(-1 * var(--space-4) - 5px); position: absolute; top: 6px; width: 8px; }
+.vab-linea-tiempo strong { color: var(--color-text); font-size: .875rem; font-weight: 600; }
+.vab-linea-tiempo span { color: var(--color-text-muted); font-size: .8125rem; }

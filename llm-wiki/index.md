@@ -39,12 +39,14 @@ Cada Excel tiene su ficha en `excels/<slug>.md` ([plantilla](../.claude/skills/m
 | Excel | Slug | Fase | Estado |
 |---|---|---|---|
 | [Razones incumplimiento lib.xlsx](excels/razones-incumplimiento-lib.md) | `razones-incumplimiento-lib` | 4 (módulo construido; falta conciliación) | en-migracion |
+| [VAB MP.xlsm](excels/vab-mp.md) | `vab-mp` | 1 (análisis, con query de SAP) | en-migracion |
 
 ### Arquitectura y decisiones
 
 - [Arquitectura](arquitectura.md): stack, carpetas y de dónde viene cada pieza.
 - [ADR-001: demo sin base de datos](decisiones/ADR-001-demo-sin-base-de-datos.md) (reemplazada).
 - [ADR-002: Supabase Manufactura, schema logistica y Microsoft 365](decisiones/ADR-002-supabase-manufactura.md).
+- [ADR-003: permisos por perfil y acción](decisiones/ADR-003-permisos.md).
 
 ### Diseño
 

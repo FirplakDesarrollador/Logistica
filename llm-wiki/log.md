@@ -171,3 +171,77 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Repo `FirplakDesarrollador/Logistica` con ramas `main` → `Dev` → `Milton`. Se trabaja y se hace push solo en `Milton`; el desarrollador hace los merge en GitHub.
 - Fuera de git: `.env*` (salvo `.env.example`), `excels-origen/`, `data/` (órdenes con comentarios que traen nombres), `.cache/`, `logs/`, `.claude/settings.local.json`. Revisado antes del primer push: sin secretos ni datos del Excel.
+
+## [2026-11-26] ux | Módulo «Picking y Traslados» en desarrollo
+
+- Nuevo estado de módulo `en-desarrollo` (chip sage «En desarrollo» en el portal); `excelOrigen` es opcional para módulos sin Excel todavía.
+- Ruta `/picking-traslados` con el shell de los módulos y una página «Este módulo está en desarrollo». Sin datos ni funciones hasta que el desarrollador indique qué Excel se migra.
+
+## [2026-12-02] migracion | vab-mp: recepción y análisis inicial
+
+- Nuevo módulo «VAB MP» (Visor de Abastecimiento de MP). Datos desde SAP: se seguirá el patrón de IndicadoresFirplak (SP + tabla de informe en Planos_Symphony → reporting-api → proxy). Ficha: [vab-mp](excels/vab-mp.md).
+- Query de SAP entregado por el desarrollador, guardado literal en `fuentes/vab-mp/query-sap-original.sql`.
+- Hallazgo principal: la fórmula ESTADO del Excel toma parte de sus datos de una hoja oculta de 2021 (filas desplazadas): los estados actuales no son confiables.
+
+## [2026-12-02] migracion | vab-mp: diseño aprobado y scripts de SQL Server
+
+- Diseño aprobado: foto actual + historial de versiones (solo cambios) en Planos_Symphony; estado calculado en la API; ediciones (estado con motivo y reversible, correos por proveedor y por contacto) en Supabase con historial; cumplimiento con y sin ediciones.
+- Servidor SQL: 2016 SP2, hora de Colombia. Job diario 11:30.
+- Scripts en `sql/vab-mp/` (tablas, SP con correcciones C1–C5 al query, job, validación contra el query original). Pendiente: el desarrollador corre la sección 0 y envía el resultado.
+
+## [2026-12-02] migracion | vab-mp: sección 0 y definición de CERRADA
+
+- Tipos verificados: U_HoraCompOC smallint (HHMM), U_FechaRecepcionMcia datetime; script ajustado. Volumen: ~15.000 líneas (2025 y 2026).
+- Daniel: CERRADA = OC cerrada a mano en SAP por acuerdo con el proveedor.
+
+## [2026-12-02] migracion | vab-mp: endpoints programados; despliegue bloqueado por el estado de main en reporting-api
+
+- Contrato aprobado. Endpoints en reporting-api, rama proyecto/vab-mp (d212590).
+- main de reporting-api no compila y está detrás de deploy/2026-11-30 (15 commits). Pendiente decidir sobre qué rama se arma el paquete de despliegue.
+
+## [2026-12-02] migracion | vab-mp: reporting-api al día y paquete de despliegue
+
+- deploy/2026-11-30 unido a proyecto/vab-mp (29d9e8d): no se pierde nada de lo desplegado y main quedará arreglado al hacer el merge.
+- Paquete reporting-api-dist-29d9e8d.zip listo para desplegar.
+
+## [2026-12-02] migracion | vab-mp: API desplegada y ediciones en Supabase
+
+- Endpoints del VAB MP desplegados y probados desde la app. Tablas de ediciones aplicadas y probadas. Variables REPORTING_API_URL/TOKEN agregadas a .env.local por el desarrollador.
+
+## [2026-12-02] migracion | vab-mp: módulo construido en la app
+
+- 6 pantallas (resumen, visor, detalle de línea, cumplimiento, proveedores y correos, historial de ediciones) sobre reporting-api + ediciones de Supabase. Módulo registrado en el portal («VAB MP · Abastecimiento de MP», en migración).
+- Regla de cumplimiento: cumplidas ÷ (cumplidas + incumplidas + atrasadas). Pendiente: revisión del desarrollador.
+
+## [2026-12-03] decision | Permisos por perfil y acción
+
+- Perfiles con permisos `<módulo>.<acción>`, varios por persona, administradores y motivo obligatorio en cada cambio. Ver [ADR-003](decisiones/ADR-003-permisos.md).
+- Aplicada la migración de estructura (no cambia el acceso actual). La de RLS se aplica después de desplegar la app.
+- Pantalla `/admin/permisos` (personas, perfiles, historial). Módulos y acciones validan el permiso.
+
+## [2026-12-03] decision | vab-mp: confirmación automática de entregas (inicio)
+
+- Requerimiento recibido: el proveedor confirma o reprograma la entrega por un enlace con token; eventos de Teams y avisos a Almacén MP y Compras. Sin escribir en SAP.
+- Decisiones del desarrollador: app en Vercel; el job del VAB MP corre también a las 06:30 (`sql/vab-mp/04_job_horario_0630.sql`); correo al correo principal del proveedor; días calendario; modo de pruebas con el correo del desarrollador hasta recibir buzones reales.
+- Tabla de tiempos: 98 de 103 filas cruzan exacto con un CardCode; 5 proveedores repetidos con tiempos distintos pendientes de decisión; MATIZ INK con los mismos tiempos en sus dos códigos; los 17 proveedores con líneas abiertas sin tiempos quedan sin notificaciones.
+- Motor programado: pg_cron + pg_net de Supabase llaman un endpoint de la app en Vercel.
+
+## [2026-12-03] migracion | vab-mp: tablas del seguimiento de entregas y tiempos de proveedores
+
+- Migración `20261203_logistica_entregas.sql` aplicada: configuración general (arranca en modo de pruebas, correos y eventos apagados), tiempos por proveedor, solicitudes con token en hash, líneas (una línea + fecha nunca va en dos solicitudes), notificaciones con clave de idempotencia, historial por trigger, ejecuciones con bloqueo y aprobación de reprogramaciones por función (`entregas.aprobar`).
+- Tabla de tiempos cargada: 115 proveedores. 95 activos con CardCode; repetidos con la opción B (la segunda aparición) por decisión del desarrollador; 3 sin CardCode (sin OC en dos años) y 17 con líneas abiertas sin tiempos, inactivos.
+- Migración de RLS por permisos aplicada después del despliegue; probado: sin perfil no se lee nada.
+- Pendiente: unidad de medida (POR1.unitMsr) no está en `dbo.Informe_vab_mp`; hay que agregarla al SP y al endpoint.
+
+## [2026-12-03] migracion | vab-mp: seguimiento de entregas construido
+
+- Página del proveedor con token, panel (solicitudes, detalle, calendario, tiempos, configuración), motor y avisos por Graph. Ver la [ficha, sección 10](excels/vab-mp.md).
+- Migraciones aplicadas: `20261203_logistica_entregas_responder.sql` (respuesta del proveedor en una transacción) y `20261203_logistica_entregas_cron.sql` (pg_cron cada hora de 7:00 a 18:00; la clave se lee de Vault).
+- Unidad de medida en el informe y en reporting-api: hecho por el desarrollador (SQL, SP y despliegue).
+- Pendiente: secreto en Vault, prueba de punta a punta en modo de pruebas y revisión del desarrollador.
+
+## [2026-12-03] verificacion | vab-mp: prueba de punta a punta del seguimiento de entregas
+
+- Prueba en modo de pruebas con un solo proveedor activo: el motor (disparado por pg_cron/Vault → Vercel) creó la solicitud, envió el correo por Graph; el desarrollador confirmó por el enlace y salieron el evento de calendario y el aviso a Almacén MP. Sin errores.
+- Después se dejó todo como estaba (95 proveedores activos, correos y eventos apagados, sin solicitudes ni ejecuciones).
+- Decisión del desarrollador: la hora de llegada se elige de una lista de 6:00 a. m. a 3:00 p. m. (cada 30 min), horario de recepción de Almacén MP; el servidor rechaza horas fuera de ese rango.

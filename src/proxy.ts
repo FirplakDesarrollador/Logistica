@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { esCorreoPermitido } from "@/lib/auth/dominio";
 
-// Toda ruta exige sesión de Supabase (Microsoft 365) con correo @firplak.com, salvo /login y /auth.
+// Toda ruta exige sesión de Supabase (Microsoft 365) con correo @firplak.com, salvo /login, /auth,
+// /confirmar-entrega/<token> (proveedores) y /api/entregas/motor (pg_cron con clave).
 // Refresca las cookies de la sesión en cada petición. Las API responden 401 en JSON en lugar de redirigir.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -23,6 +24,12 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const { pathname, search } = request.nextUrl;
   const esRutaAuth = pathname === "/login" || pathname.startsWith("/auth/");
+  // Rutas públicas con su propia protección: la página del proveedor (token en la URL) y el motor (clave del cron).
+  if (pathname.startsWith("/confirmar-entrega/") || pathname === "/api/entregas/motor") {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
   const esApi = pathname.startsWith("/api/");
 
   // Sesión válida en Supabase pero de otro dominio (otra app del proyecto Manufactura): se cierra y se avisa.
