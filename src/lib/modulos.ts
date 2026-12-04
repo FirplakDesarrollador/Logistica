@@ -31,7 +31,7 @@ export const modulos: Modulo[] = [
     titulo: "VAB MP · Abastecimiento de MP",
     descripcion: "Órdenes de compra de materia prima desde SAP: estado de cada línea, atrasos y cumplimiento de proveedores.",
     excelOrigen: "VAB MP.xlsm",
-    estado: "en-migracion",
+    estado: "migrado",
     href: "/vab-mp",
     icon: PackageSearch,
   },
