@@ -66,7 +66,7 @@ npm run excel:perfil -- excels-origen/<slug>/<archivo>.xlsx <slug> --encabezado 
 10. Tabla Excel vs app por KPI y corte. **Aprobación.**
 
 ### 6. Cierre y retrospectiva
-11. Catálogo en `migrado`, ficha completa, log, lecciones, este playbook (versión + historial + madurez).
+11. Catálogo en `migrado` (`estado` del módulo en `src/lib/modulos.ts`: es la etiqueta del portal; y la fila del índice de la wiki), ficha completa, log, lecciones, este playbook (versión + historial + madurez).
     - Si el módulo tiene automatizaciones (correos, pg_cron), cerrar solo después de revisar varias ejecuciones en producción (incluida una con datos nuevos de SAP).
 
 ## Piezas reutilizables
