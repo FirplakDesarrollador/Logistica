@@ -237,7 +237,7 @@ Pantallas aprobadas por el desarrollador: Resumen (`/vab-mp`), Visor (`/vab-mp/v
 - Datos: `src/lib/vab-mp/api.ts` (reporting-api, caché de 10 min en memoria del servidor; la foto pesa ~9 MB), `ediciones.ts` (Supabase, sin caché) y `datos.ts` (unión, filtros, orden por prioridad y cumplimiento). Acciones: `src/app/vab-mp/acciones.ts`.
 - **Regla de cumplimiento** (decidida al construir, el desarrollador la puede cambiar): `CUMPLIDA ÷ (CUMPLIDA + INCUMPLIDA + ATRASADA TOTAL + ATRASADA PARCIAL)`, por fecha de entrega de la línea; PENDIENTE, CERRADA y REVISAR no cuentan. Se muestra con estados de SAP y con ajustes manuales. Código: `cuentaEnCumplimiento` en `src/lib/vab-mp/types.ts`.
 - Correos: vacío en la edición = se usa el de SAP; igual a SAP = no se guarda edición.
-- Verificado: lint, build, 6 rutas protegidas (redirigen al login sin sesión). Diciembre 2026 a la fecha: 256 líneas, 27 cumplidas, 0 incumplidas → 100 %. **Pendiente: revisión del desarrollador con su sesión** (pantallas a 375/820/1440 px y una edición de estado y de correo de prueba).
+- Verificado: lint, build, 6 rutas protegidas (redirigen al login sin sesión). Diciembre 2026 a la fecha: 256 líneas, 27 cumplidas, 0 incumplidas → 100 %. **Pantallas revisadas por el desarrollador con su sesión (2026-12-04).** La edición de estado y de correo de prueba desde la app no consta: `vab_mp_ediciones` está vacía (las reglas se probaron en la base, sección 8).
 
 ## 10. Seguimiento de entregas de proveedores (construido 2026-12-03)
 
@@ -261,6 +261,7 @@ Cerrado por decisión del desarrollador después de revisar las ejecuciones en p
 - **Incidente del paso a producción** (vencimiento el mismo día) corregido y verificado: ver `log.md`, 2026-12-04.
 - **Conciliación:** no hay KPIs del Excel para comparar (el Excel es una foto de SAP con una fórmula de estado defectuosa, sección 2). Se verificó contra SAP: OC 2024816 (C2) y conteo de estados de la sección 7.
 - **Queda abierto (no bloquea el cierre):**
+  - Primera edición real de estado o correo desde la app (hasta hoy no hay ninguna; sección 9).
   - `06. PLANEACIÓN DE ABASTECIMIENTO MP/SEGUIMIENTO OC/VAB.xlsx` no se revisó (sección 0).
   - Mensaje al chat de Teams: fase 2 (Workflows), cuando el desarrollador lo pida.
   - Correo de Compras para «Sin confirmación» y reprogramaciones: configurado en *Configuración de entregas*; cambiarlo ahí si cambia la persona.
