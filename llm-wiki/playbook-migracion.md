@@ -1,7 +1,7 @@
 ---
 status: active
-version: 0.1
-updated: 2026-11-09
+version: 0.2
+updated: 2026-12-04
 sources:
   - ../.claude/skills/migrar-excel/SKILL.md
   - ../scripts/excel-a-json.mjs
@@ -17,7 +17,7 @@ El paso a paso **vivo**. La skill `migrar-excel` fija las fases; este documento 
 
 | Indicador | Valor |
 |---|---|
-| Excel migrados | 0 |
+| Excel migrados | 1 (vab-mp) |
 | Pasos automatizados (comando o plantilla) | 2 (perfilado, ficha) |
 | Pasos todavía manuales | Análisis de hojas, reglas, KPIs, módulo, conciliación |
 | Tiempo medio por migración | `pendiente` (sin datos) |
@@ -25,7 +25,7 @@ El paso a paso **vivo**. La skill `migrar-excel` fija las fases; este documento 
 
 Meta: que el análisis y la conciliación también tengan plantilla o script, y que el módulo se arme casi solo con piezas reutilizables.
 
-## Paso a paso actual (v0.1)
+## Paso a paso actual (v0.2)
 
 ### 0. Recepción
 1. Acordar el slug. **Ubicar el Excel en SharePoint** con el conector de Microsoft 365 (`sharepoint_search` / `sharepoint_folder_search`; usa los permisos del desarrollador). Si hay varias copias, confirmar con el desarrollador cuál es la vigente (fecha de modificación y sitio).
@@ -67,6 +67,7 @@ npm run excel:perfil -- excels-origen/<slug>/<archivo>.xlsx <slug> --encabezado 
 
 ### 6. Cierre y retrospectiva
 11. Catálogo en `migrado`, ficha completa, log, lecciones, este playbook (versión + historial + madurez).
+    - Si el módulo tiene automatizaciones (correos, pg_cron), cerrar solo después de revisar varias ejecuciones en producción (incluida una con datos nuevos de SAP).
 
 ## Piezas reutilizables
 
@@ -94,6 +95,7 @@ npm run excel:perfil -- excels-origen/<slug>/<archivo>.xlsx <slug> --encabezado 
 
 | Versión | Fecha | Cambio | Origen |
 |---|---|---|---|
+| 0.2 | 2026-12-04 | Primer Excel cerrado (vab-mp): patrón de datos desde SAP, lecciones de automatizaciones (vencimiento por día, prueba de punta a punta) y regla de cierre con ejecuciones revisadas en producción. | [vab-mp](excels/vab-mp.md) fase 6 |
 | 0.1 | 2026-11-06 | Versión inicial: fases, perfilador y plantilla de ficha. | Creación de la app |
 | 0.1 (sin cambio de versión) | 2026-11-09 | Pasos 3 y 4 con la estructura del primer módulo; 9 piezas reutilizables nuevas; perfilador con sidecar `*.originales.json`. La versión sube en la fase 6. | [razones-incumplimiento-lib](excels/razones-incumplimiento-lib.md) fases 3–4 |
 | 0.1 (sin cambio de versión) | 2026-11-06 | Perfilador: corregido "Invalid time value" con textos en celdas con formato fecha; nuevas secciones de atípicos y salud del archivo. Nota en el paso 4. La versión sube en la retrospectiva (fase 6). | [razones-incumplimiento-lib](excels/razones-incumplimiento-lib.md) fase 1 |
