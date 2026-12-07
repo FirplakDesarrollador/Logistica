@@ -256,3 +256,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Decisión del desarrollador: VAB MP queda cerrado y en producción. Ficha en fase 6, estado `migrado` ([sección 11](excels/vab-mp.md)).
 - Playbook a v0.2 y lecciones nuevas (datos desde SAP, vencimientos por día, prueba de punta a punta con un solo proveedor).
+
+## [2026-12-07] operacion | vab-mp: motor de entregas pausado
+
+- A pedido del desarrollador se pausó pg_cron (`logistica-entregas-motor`, `active = false`) a las 12:53: hay correos de proveedores errados mientras el área los organiza. No salen solicitudes, recordatorios ni avisos de «Sin confirmación». Los enlaces ya enviados siguen funcionando. Para reanudar: `cron.alter_job(..., active := true)`.
