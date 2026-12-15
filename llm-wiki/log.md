@@ -260,3 +260,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-07] operacion | vab-mp: motor de entregas pausado
 
 - A pedido del desarrollador se pausó pg_cron (`logistica-entregas-motor`, `active = false`) a las 12:53: hay correos de proveedores errados mientras el área los organiza. No salen solicitudes, recordatorios ni avisos de «Sin confirmación». Los enlaces ya enviados siguen funcionando. Para reanudar: `cron.alter_job(..., active := true)`.
+
+## [2026-12-15] migracion | picking-traslados: recepción y perfilado
+
+- Excel entregado por el desarrollador: `Picking4.xlsm` («Libro de picking cuatro» del flujo de Vibeworkflow). Depende de `PICKING POR PASILLOS.xlsm` (SharePoint) para el pasillo de cada artículo; ambos copiados a `excels-origen/picking-traslados/` y perfilados.
+- Fuente de datos: SAP (solicitudes de traslado), no MapyWork (decisión del desarrollador).
+- Pregunta de la Dirección de Logística: qué reemplaza la firma de quien recibe; queda en la ficha como pregunta abierta.

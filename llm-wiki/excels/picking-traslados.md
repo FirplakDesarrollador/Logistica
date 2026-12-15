@@ -1,0 +1,82 @@
+---
+status: en-migracion
+fase: 1
+updated: 2026-12-15
+playbook: v0.2
+sources:
+  - ../../excels-origen/picking-traslados/origen.json
+  - ../../data/picking-traslados/perfil.md
+  - ../../data/picking-traslados-pasillos/perfil.md
+---
+
+# Excel: Picking4.xlsm (+ PICKING POR PASILLOS.xlsm)
+
+Picking de **solicitudes de traslado** del Almacén de Materia Prima (MP-01 → MP-03). El dato sale de **SAP** (decisión del desarrollador, 2026-12-15: el «sistema» del proceso es SAP, no MapyWork). En Vibeworkflow es el flujo «picking y traslados» (área Logística), donde aparece como «Libro de picking cuatro».
+
+## 0. Recepción
+
+| Campo | Valor |
+|---|---|
+| Archivo original | `excels-origen/picking-traslados/Picking4.xlsm`, entregado por el desarrollador desde su carpeta de Descargas (2026-12-15). No está en SharePoint con ese nombre. |
+| Archivo enlazado | `excels-origen/picking-traslados/PICKING POR PASILLOS.xlsm`, en la raíz de «LOGISTICA - Documentos» (modificado 2025-09-04). Picking4 lee de su hoja `TOTAL MP` el pasillo de cada artículo (vínculo externo a SharePoint). |
+| Dueño (valida las cifras) | `pendiente` |
+| Usuarios y frecuencia de uso | Auxiliar de Almacén MP (Vibeworkflow). La hoja PICKING tiene `=NOW()` con 2026-12-14 9:28: se usa a diario. Frecuencia exacta `pendiente`. |
+| Frecuencia de actualización | Cada picking: se pega la solicitud copiada de SAP. |
+| Dolor actual | Copiar y pegar desde SAP; liberar ítems que aún no han entrado al almacén; firma en papel de quien recibe (ver sección 2). |
+| Tamaño | Picking4: 0,2 MB, 316 líneas pegadas en QUERY. TOTAL MP: 3.196 artículos con pasillo. |
+
+Hojas de trabajo relacionadas (instructivos, no datos): `ALMACÉN MP/HDT's ALMACEN/HDT Picking y entrega ok.xlsx`, `HDT Picking accesorios hidro ok.xlsx`, `HDT Picking tableros y fondos (PEND).xlsx`.
+
+## 1. Perfil
+
+Perfiles completos: [`data/picking-traslados/perfil.md`](../../data/picking-traslados/perfil.md) (Picking4) y [`data/picking-traslados-pasillos/perfil.md`](../../data/picking-traslados-pasillos/perfil.md) (PICKING POR PASILLOS).
+
+**Picking4.xlsm**
+
+| Hoja | Qué es |
+|---|---|
+| `QUERY` | Pegado de las líneas de la solicitud de traslado tal como salen de SAP (112 columnas, casi todas vacías: campos de usuario del documento). Útiles: `Número de artículo`, `Descripción del artículo`, `De almacén` (MP-01), `Almacén destino` (MP-03 en 315 de 316), `Cantidad`, `UndComp`. **No trae el número de la solicitud.** No es Power Query: es una hoja donde se pega. |
+| `PICKING` | Resultado: artículos únicos con descripción, cantidad total, marca PESADO y pasillo. Encabezado en la fila 3 (fila 1: fecha `=NOW()`). 74 artículos en la copia recibida. |
+| `Hoja1` | Lista de 147 materias primas pesadas (igual a `MP PESADA` del otro libro). |
+| `Hoja2` | Copia vieja de PICKING (fecha 2025-07-01). |
+
+**Macro `Macro1`** (4 botones la ejecutan): borra PICKING!A3:C2000, copia QUERY!A1:A5000 como valores en PICKING!A3, quita duplicados y copia las fórmulas de B2:D2 a B4:D120.
+
+**PICKING POR PASILLOS.xlsm**: `TOTAL MP` (3.196 artículos: código, descripción, **PASILLO**, tipo TOC, stock), `MP PESADA` (147), y sus propias `QUERY`/`PICKING` ocultas (versión anterior del mismo picking, con «tipo de MP» CAÓTICO/PESADO).
+
+Problemas conocidos detectados (de `lecciones.md`):
+
+- [x] Encabezado que no está en la fila 1 (PICKING: fila 3; el perfilador detectó la fila 6).
+- [x] Catálogo con variantes: PASILLO en TOTAL MP mezcla números 1–8 con textos `MESA`/`mesa`, `FPK`/`fpk`, `PAPELERIA`/`papeleria`, `PESADO`, `NC O NE` (468), `T` (248), `P`, `CEDI`, `INHOUSE`, `FERMETAL`.
+- [x] Tipos mixtos: `Cantidad` de QUERY tiene un "0.7" como texto; el pasillo de PICKING trae `#N/A` cuando el artículo no está en TOTAL MP.
+- [x] Hoja vieja que se conserva (`Hoja2`).
+- [ ] Dependencia de otro libro: **nueva** (vínculo externo a SharePoint para el pasillo).
+
+## 2. Análisis (borrador, sin aprobar)
+
+### Proceso actual (Vibeworkflow + HDT)
+
+1. SAP: Inventario > Efectuar picking y embalar > gestor de picking; solo solicitudes de traslado de MP-01 o MP-11; liberar para lista de picking. (En Vibeworkflow: copiar la tabla de la solicitud y pegarla en `QUERY`.)
+2. Picking4: Macro1 consolida por artículo, marca PESADO y pone el pasillo; se imprime.
+3. Separar por pasillo; el líder revisa el picking contra la lista.
+4. Entregar en la bodega destino; **quien recibe firma el documento impreso** («letra legible»).
+5. SAP: desde la lista de picking, crear la **transferencia de stock** e imprimirla.
+
+### Reglas de negocio (fórmulas)
+
+| Regla | Fórmula original (celda) | Función TypeScript | Validada |
+|---|---|---|---|
+| Artículos únicos de la solicitud | Macro1 (`RemoveDuplicates` sobre QUERY!A) | `pendiente` | no |
+| Descripción | `PICKING!B2 = IFERROR(VLOOKUP(A2,QUERY!A:B,2,0),"")` | `pendiente` | no |
+| Cantidad total por artículo | `PICKING!C2 = SUMIF(QUERY!A:A,A2,QUERY!E:E)` | `pendiente` | no |
+| MP pesada | `PICKING!D2 = IF(VLOOKUP(A2,Hoja1!A:A,1,0)=A2,"PESADO","")` | `pendiente` | no |
+| Pasillo | `PICKING!E3 = VLOOKUP(A3,'[PICKING POR PASILLOS]TOTAL MP'!B:D,3,0)` | `pendiente` | no |
+
+### Preguntas abiertas
+
+1. **Autorización del traslado (lo que reemplaza la firma)**, pregunta de la Dirección de Logística: confirmación de quien recibe con su cuenta @firplak.com (recomendada), PIN en tableta o firma dibujada. ¿Quienes reciben tienen cuenta?
+2. ¿El pasillo existe en SAP (ubicaciones de almacén) o solo en `TOTAL MP`? Si solo está en el Excel, la app necesita un catálogo editable de pasillos.
+3. ¿Qué significan los pasillos `NC O NE`, `T`, `P`, `FPK`, `INHOUSE`, `FERMETAL`?
+4. ¿La app lee la solicitud directo de SAP (número de solicitud o lista de picking) en lugar de copiar y pegar? (La app no escribe en SAP: liberar y transferir siguen en SAP.)
+5. ¿Solo MP-01 → MP-03, o también MP-11 y otros destinos?
+6. Dueño del Excel y quién valida.
