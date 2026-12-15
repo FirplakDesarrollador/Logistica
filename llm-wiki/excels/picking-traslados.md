@@ -72,6 +72,11 @@ Problemas conocidos detectados (de `lecciones.md`):
 | MP pesada | `PICKING!D2 = IF(VLOOKUP(A2,Hoja1!A:A,1,0)=A2,"PESADO","")` | `pendiente` | no |
 | Pasillo | `PICKING!E3 = VLOOKUP(A3,'[PICKING POR PASILLOS]TOTAL MP'!B:D,3,0)` | `pendiente` | no |
 
+### Decisiones
+
+- **Fuente: SAP por Service Layer**, no SQL directo (desarrollador, 2026-12-15; alineado con la decisión de la Dirección del 2026-12-09). Skill `sap-service-layer-lectura`. La cuenta de Service Layer la entrega el desarrollador como variables de entorno.
+- Pasos que escriben en SAP (liberar lista de picking, efectuar picking, crear transferencia de stock): siguen en SAP; la app es de solo lectura salvo que la Dirección decida otra cosa.
+
 ### Preguntas abiertas
 
 1. **Autorización del traslado (lo que reemplaza la firma)**, pregunta de la Dirección de Logística: confirmación de quien recibe con su cuenta @firplak.com (recomendada), PIN en tableta o firma dibujada. ¿Quienes reciben tienen cuenta?

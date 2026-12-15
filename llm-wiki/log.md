@@ -266,3 +266,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Excel entregado por el desarrollador: `Picking4.xlsm` («Libro de picking cuatro» del flujo de Vibeworkflow). Depende de `PICKING POR PASILLOS.xlsm` (SharePoint) para el pasillo de cada artículo; ambos copiados a `excels-origen/picking-traslados/` y perfilados.
 - Fuente de datos: SAP (solicitudes de traslado), no MapyWork (decisión del desarrollador).
 - Pregunta de la Dirección de Logística: qué reemplaza la firma de quien recibe; queda en la ficha como pregunta abierta.
+
+## [2026-12-15] decision | SAP por Service Layer (solo lectura)
+
+- Picking-traslados lee SAP por Service Layer, no por SQL directo (desarrollador), en línea con la decisión de la Dirección del 2026-12-09 (Vibeworkflow: «Migrar consultas SQL a Service Layer y Supabase»).
+- Nueva skill `sap-service-layer-lectura` y variables `SAP_*` en `.env.example`. Las credenciales que aparecen en tarjetas de Vibeworkflow no se copian al repositorio.
