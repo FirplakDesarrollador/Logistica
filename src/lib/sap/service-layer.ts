@@ -183,6 +183,13 @@ function errorDeRespuesta(r: Respuesta, accion: string): ErrorSap {
       codigo,
     );
   }
+  if (/posting period locked|periodo contable bloqueado/i.test(texto)) {
+    return new ErrorSap(
+      `El periodo contable de hoy está bloqueado en SAP (${leerConfig().companyDb}) y no deja ${accion}. Pida a Contabilidad que lo desbloquee y vuelva a intentar.`,
+      r.status,
+      codigo,
+    );
+  }
   return new ErrorSap(`SAP respondió ${r.status} al ${accion}${texto ? `: ${texto}` : "."}`, r.status, codigo);
 }
 

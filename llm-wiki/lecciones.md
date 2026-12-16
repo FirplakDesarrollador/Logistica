@@ -233,3 +233,9 @@ _(Patrones visuales que funcionaron, registrados por el agente `disenador-firpla
 - Causa: probablemente SAP abre la compañía en frío. No se confirmó.
 - Solución: el cliente (`src/lib/sap/service-layer.ts`) reintenta una vez el login y las lecturas (GET) que no responden; no reintenta escrituras. Si una escritura se corta por tiempo, no se sabe si SAP creó el documento: antes de reintentar, buscarlo en SAP; registrar la escritura como `pendiente` y verificarla.
 - Apariciones: picking-traslados (2; la segunda al abrir la app con `npm run dev`, 2026-12-16)
+
+### «Posting period locked» al crear la transferencia en PruebasFirplak
+- Síntoma: SAP responde 400 «Posting period locked; specify an alternative date» al crear la transferencia con fecha de hoy.
+- Causa: en PruebasFirplak el periodo 2026-12 está `ltLocked` (2026-10 y 2026-11 en cierre). En Firplak_SA el 2026-12 está desbloqueado. La compañía de pruebas es una copia y no se mantienen sus periodos. Se lee con `CompanyService_GetFinancePeriods` (categoría 15 = 2026).
+- Solución: desbloquear el periodo del mes en PruebasFirplak desde el cliente de SAP (lo hace quien administra SAP). La app traduce el error al español. El rechazo es seguro: la entrega queda guardada y «Reintentar transferencias» no duplica.
+- Apariciones: picking-traslados (1)
