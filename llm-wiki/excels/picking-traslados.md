@@ -19,7 +19,7 @@ Picking de **solicitudes de traslado** del Almacén de Materia Prima (MP-01 → 
 |---|---|
 | Archivo original | `excels-origen/picking-traslados/Picking4.xlsm`, entregado por el desarrollador desde su carpeta de Descargas (2026-12-15). No está en SharePoint con ese nombre. |
 | Archivo enlazado | `excels-origen/picking-traslados/PICKING POR PASILLOS.xlsm`, en la raíz de «LOGISTICA - Documentos» (modificado 2025-09-04). Picking4 lee de su hoja `TOTAL MP` el pasillo de cada artículo (vínculo externo a SharePoint). |
-| Dueño (valida las cifras) | `pendiente` |
+| Dueño (valida las cifras) | Logística (desarrollador, 2026-12-16) |
 | Usuarios y frecuencia de uso | Auxiliar de Almacén MP (Vibeworkflow). La hoja PICKING tiene `=NOW()` con 2026-12-14 9:28: se usa a diario. Frecuencia exacta `pendiente`. |
 | Frecuencia de actualización | Cada picking: se pega la solicitud copiada de SAP. |
 | Dolor actual | Copiar y pegar desde SAP; liberar ítems que aún no han entrado al almacén; firma en papel de quien recibe (ver sección 2). |
@@ -85,13 +85,17 @@ Significados confirmados por el desarrollador (2026-12-16):
 | `FERMETAL` | Material **de ese cliente** | 3 |
 | `INHOUSE` | **Dotación que maneja un proveedor dentro de la planta** | 2 |
 | `PESADO`, `MESA`, `PAPELERIA` | Por su nombre: MP pesada, mesa de apoyo, papelería (no confirmados) | 146, 20, 26 |
-| `P`, `CEDI` | `pendiente` | 2, 2 |
+| `CEDI` | Se almacena en el CEDI | 2 |
+| `P` | `pendiente` (nadie lo sabe todavía) | 2 |
 
 Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo código.
 
 ### Decisiones
 
 - **Fuente: SAP por Service Layer**, no SQL directo (desarrollador, 2026-12-15; alineado con la decisión de la Dirección del 2026-12-09). Skill `sap-service-layer-lectura`. La cuenta de Service Layer la entrega el desarrollador como variables de entorno.
+- **El pasillo solo existe en la hoja `TOTAL MP`** (no en SAP): la app necesita un catálogo de pasillos editable por Logística, cargado inicialmente desde `TOTAL MP`.
+- Artículo sin ubicación (`NC O NE`, código `P` o sin pasillo) dentro de una solicitud: se muestra **con alerta**, no se bloquea.
+- **Alcance: traslados entre todas las bodegas**, no solo MP-01 → MP-03.
 - Pasos que escriben en SAP (liberar lista de picking, efectuar picking, crear transferencia de stock): siguen en SAP; la app es de solo lectura salvo que la Dirección decida otra cosa.
 
 ### Entrega y firma (decisión del desarrollador, 2026-12-16)
@@ -108,7 +112,5 @@ Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo
 ### Preguntas abiertas
 
 1. Lista de personas que reciben: ¿se puede leer `talento_humano.empleados` (Manufactura, la mantiene otra app) o se lleva una lista propia de receptores por bodega?
-2. ¿El pasillo existe en SAP (ubicaciones de almacén) o solo en `TOTAL MP`? Si solo está en el Excel, la app necesita un catálogo editable de pasillos.
-3. ¿Qué significan los pasillos `P` (2 artículos) y `CEDI` (2)? El resto quedó resuelto (ver «Códigos de pasillo»).
-4. ¿Solo MP-01 → MP-03, o también MP-11 y otros destinos?
-5. Dueño del Excel y quién valida.
+2. Código de pasillo `P`: sin significado conocido.
+3. Cuenta de Service Layer: el desarrollador pone los valores en `.env.local` y Vercel.

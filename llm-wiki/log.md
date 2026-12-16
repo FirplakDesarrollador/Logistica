@@ -279,3 +279,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] decision | picking-traslados: firma en pantalla
 
 - La firma de quien recibe el traslado se toma en la pantalla, con el mismo proceso de la app de TI (signature_pad, acta PDF con jsPDF, PDF en Storage privado y registro con RLS). Reemplaza la firma en papel. Ver ficha, sección 2.
+
+## [2026-12-16] decision | picking-traslados: pasillos, alcance y dueño
+
+- El pasillo solo existe en `TOTAL MP` (no en SAP): catálogo editable en la app. CEDI = se almacena en el CEDI; P sin significado conocido.
+- Artículos sin ubicación en una solicitud: alerta, no bloqueo. Alcance: traslados entre todas las bodegas. Dueño: Logística.
+- Variables `SAP_*` agregadas sin valores a `.env.local` (las llena el desarrollador).
