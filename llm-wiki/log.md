@@ -318,3 +318,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Aprobada por el desarrollador. Las tres operaciones funcionaron con el código de la app (`src/lib/sap/escritura.ts`): lista de picking 44418, picking efectuado y transferencia 145344. SAP cerró la lista y la solicitud 73489 solo.
 - La transferencia exige la tasa de cambio del día (PruebasFirplak no tiene tasas después del 2026-10-30; la prueba se fechó ese día). Lecciones nuevas en la sección SAP.
+
+## [2026-12-16] migracion | picking-traslados: pantallas de Solicitudes y Picking
+
+- Solicitudes abiertas de SAP con selección, revisión del picking por pasillo, generación (crea la lista de picking en SAP), lista de pickings y detalle con confirmación de lo separado (efectúa el picking en SAP). Columna nueva `picking_lineas.sap_linea`.

@@ -40,7 +40,7 @@ Cada Excel tiene su ficha en `excels/<slug>.md` ([plantilla](../.claude/skills/m
 |---|---|---|---|
 | [Razones incumplimiento lib.xlsx](excels/razones-incumplimiento-lib.md) | `razones-incumplimiento-lib` | 4 (módulo construido; falta conciliación) | en-migracion |
 | [VAB MP.xlsm](excels/vab-mp.md) | `vab-mp` | 6 (cerrado; en producción con seguimiento de entregas) | migrado |
-| [Picking4.xlsm](excels/picking-traslados.md) | `picking-traslados` | 3 (tablas en Supabase; datos de SAP) | en-migracion |
+| [Picking4.xlsm](excels/picking-traslados.md) | `picking-traslados` | 4 (pantallas en construcción) | en-migracion |
 
 ### Arquitectura y decisiones
 

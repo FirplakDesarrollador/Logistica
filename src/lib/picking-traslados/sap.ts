@@ -1,0 +1,71 @@
+import "server-only";
+import { companiaSap, slGet, slGetTodo } from "@/lib/sap/service-layer.ts";
+import type { LineaSolicitud, Solicitud } from "./types";
+
+// Lecturas de SAP del módulo (skill sap-service-layer-lectura). Las solicitudes abiertas pesan ~4 MB y tardan
+// ~3 s, así que se guardan 60 s en memoria del servidor (y se unen peticiones simultáneas). Antes de escribir
+// en SAP, escritura.ts vuelve a leer la solicitud sin caché.
+
+const SEGUNDOS_CACHE = 60;
+
+type LineaSap = {
+  LineNum: number; ItemCode: string; ItemDescription: string | null; Quantity: number; RemainingOpenQuantity: number;
+  FromWarehouseCode: string; WarehouseCode: string; LineStatus: string; MeasureUnit: string | null;
+};
+type SolicitudSap = {
+  DocEntry: number; DocNum: number; DocDate: string; DueDate: string | null; FromWarehouse: string; ToWarehouse: string;
+  Comments: string | null; StockTransferLines: LineaSap[];
+};
+
+const fecha = (v: string | null) => (v ? v.slice(0, 10) : null);
+
+function aSolicitud(s: SolicitudSap): Solicitud {
+  const lineas: LineaSolicitud[] = s.StockTransferLines
+    .filter((l) => l.LineStatus === "bost_Open" && l.RemainingOpenQuantity > 0)
+    .map((l) => ({
+      solicitudEntry: s.DocEntry,
+      solicitudNum: s.DocNum,
+      linea: l.LineNum,
+      itemCode: l.ItemCode,
+      descripcion: l.ItemDescription ?? "",
+      cantidad: l.Quantity,
+      pendiente: l.RemainingOpenQuantity,
+      desde: l.FromWarehouseCode,
+      hacia: l.WarehouseCode,
+      unidad: l.MeasureUnit ?? "",
+    }));
+  return {
+    entry: s.DocEntry, num: s.DocNum, fecha: fecha(s.DocDate) ?? "", vence: fecha(s.DueDate),
+    desde: s.FromWarehouse, hacia: s.ToWarehouse, comentario: (s.Comments ?? "").trim(), lineas,
+  };
+}
+
+let cache: { compania: string; hasta: number; promesa: Promise<Solicitud[]> } | null = null;
+
+/** Solicitudes de traslado abiertas (todas las bodegas), con sus líneas abiertas; las más recientes primero. */
+export function solicitudesAbiertas(forzar = false): Promise<Solicitud[]> {
+  const compania = companiaSap();
+  const ahora = Date.now();
+  if (!forzar && cache && cache.compania === compania && cache.hasta > ahora) return cache.promesa;
+  const promesa = slGetTodo<SolicitudSap>(
+    "InventoryTransferRequests?$select=DocEntry,DocNum,DocDate,DueDate,FromWarehouse,ToWarehouse,Comments,StockTransferLines" +
+      "&$filter=DocumentStatus eq 'bost_Open'&$orderby=DocEntry desc",
+    { tamPagina: 100, maxPaginas: 30 },
+  ).then((filas) => filas.map(aSolicitud).filter((s) => s.lineas.length > 0));
+  cache = { compania, hasta: ahora + SEGUNDOS_CACHE * 1000, promesa };
+  promesa.catch(() => { if (cache?.promesa === promesa) cache = null; });
+  return promesa;
+}
+
+/** Olvida la caché (después de escribir en SAP). */
+export function olvidarSolicitudes() {
+  cache = null;
+}
+
+/** Busca en SAP una lista de picking creada por la app (por la marca en Remarks), para no duplicarla si una respuesta se perdió. */
+export async function buscarListaPorMarca(marca: string, desde: string): Promise<number | null> {
+  const r = await slGet<{ value: { Absoluteentry: number; Remarks: string | null }[] }>(
+    `PickLists?$select=Absoluteentry,Remarks&$filter=PickDate ge '${desde}'&$orderby=Absoluteentry desc&$top=200`,
+  );
+  return r.value.find((p) => (p.Remarks ?? "").trim() === marca)?.Absoluteentry ?? null;
+}

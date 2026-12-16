@@ -1,6 +1,6 @@
 ---
 status: en-migracion
-fase: 3
+fase: 4
 updated: 2026-12-16
 playbook: v0.2
 sources:
@@ -185,3 +185,18 @@ Migración `supabase/migrations/20261216_logistica_picking_traslados.sql`, aplic
 - Permisos nuevos: `picking-traslados.separar`, `picking-traslados.entregar`, `picking-traslados.pasillos`.
 - **Carga inicial** (`node scripts/cargar-supabase.mjs picking-traslados`, solo inserta artículos nuevos): 2.362 artículos. Son los 2.338 de TOTAL MP más 24 MP pesadas de Hoja1 que no estaban en TOTAL MP; esas 24 quedan sin pasillo, así que salen con alerta. Las MP pesadas son 147; `MP PESADA` y Hoja1 son la misma lista.
 - Dato para revisar con Logística: de los 146 artículos con pasillo `PESADO`, solo 78 están en la lista de MP pesadas; además hay 45 artículos de la zona `T` que sí están en esa lista.
+
+## 4. Pantallas (en construcción, 2026-12-16)
+
+| Ruta | Qué hace | Permiso | Escribe en SAP |
+|---|---|---|---|
+| `/picking-traslados` | Solicitudes abiertas de SAP (todas las bodegas), con filtros, alertas de ubicación y picking activo; se eligen para revisar | consultar (elegir: separar) | No |
+| `/picking-traslados/picking/nuevo?sol=…` | Revisión: hoja de picking por pasillo, un renglón por artículo (como la hoja PICKING), con pesados y alertas | separar | Botón «Generar picking» → `POST PickLists` |
+| `/picking-traslados/picking` | Lista de pickings de la compañía actual | consultar | No |
+| `/picking-traslados/picking/[id]` | Detalle: cantidades separadas por artículo, historial de escrituras en SAP, «Verificar en SAP» si una respuesta se perdió | consultar (confirmar: separar) | «Confirmar lo separado» → `PATCH PickLists` |
+
+- Código: `src/lib/picking-traslados/` (tipos, lectura de SAP con caché de 60 s, consolidación) y `src/app/picking-traslados/acciones.ts` (acciones con permiso, candado, datos frescos de SAP, registro `pendiente` y resultado en `sap_escrituras`).
+- **Reparto de lo separado:** se escribe por artículo (como en el Excel) y la app lo reparte entre sus líneas de solicitud, primero la más antigua, sin pasar lo pendiente de cada una. No se permite separar más de lo solicitado.
+- **Si SAP no responde al crear la lista**, el picking queda «sin confirmar en SAP». «Verificar en SAP» busca la lista por la marca `App Logística · picking N` en `Remarks`; si la encuentra la enlaza y, si no, la crea.
+- Una línea de solicitud que ya está en un picking activo de la app no se puede volver a elegir.
+- Pendiente: entrega con firma (crea la transferencia), historial, pasillos y la revisión del líder (por definir si es un paso aparte).

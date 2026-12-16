@@ -8,6 +8,14 @@ import { companiaSap, conSesion, errorDeRespuesta, slGet } from "./service-layer
 // autorizada en SAP_ESCRITURA_COMPANIA. Local: PruebasFirplak. Vercel: vacía hasta que el desarrollador
 // apruebe pasar a Firplak_SA.
 
+/** Validación previa que impidió escribir: SAP no recibió nada. */
+export class ErrorValidacion extends Error {
+  constructor(mensaje?: string) {
+    super(mensaje);
+    this.name = "ErrorValidacion";
+  }
+}
+
 export function escrituraPermitida(): { permitida: boolean; compania: string; motivo?: string } {
   const compania = companiaSap();
   const autorizada = process.env.SAP_ESCRITURA_COMPANIA?.trim() ?? "";
@@ -27,7 +35,7 @@ export function escrituraPermitida(): { permitida: boolean; compania: string; mo
 /** Lanza un error en español si no se puede escribir. Se llama antes de cada operación. */
 export function exigirEscrituraPermitida(): string {
   const r = escrituraPermitida();
-  if (!r.permitida) throw new Error(r.motivo);
+  if (!r.permitida) throw new ErrorValidacion(r.motivo);
   return r.compania;
 }
 
@@ -88,16 +96,16 @@ export async function leerListaPicking(absEntry: number): Promise<ListaPickingSa
 }
 
 function lineaAbierta(sol: SolicitudSap, lineNum: number): LineaSolicitudSap {
-  if (sol.DocumentStatus !== "bost_Open") throw new Error(`La solicitud ${sol.DocNum} ya está cerrada en SAP.`);
+  if (sol.DocumentStatus !== "bost_Open") throw new ErrorValidacion(`La solicitud ${sol.DocNum} ya está cerrada en SAP.`);
   const l = sol.StockTransferLines.find((x) => x.LineNum === lineNum);
-  if (!l) throw new Error(`La solicitud ${sol.DocNum} no tiene la línea ${lineNum}.`);
-  if (l.LineStatus !== "bost_Open") throw new Error(`La línea ${lineNum} de la solicitud ${sol.DocNum} ya está cerrada en SAP.`);
+  if (!l) throw new ErrorValidacion(`La solicitud ${sol.DocNum} no tiene la línea ${lineNum}.`);
+  if (l.LineStatus !== "bost_Open") throw new ErrorValidacion(`La línea ${lineNum} de la solicitud ${sol.DocNum} ya está cerrada en SAP.`);
   return l;
 }
 
 function cantidadValida(cantidad: number, maximo: number, que: string) {
-  if (!Number.isFinite(cantidad) || cantidad <= 0) throw new Error(`Cantidad inválida para ${que}.`);
-  if (cantidad > maximo + TOLERANCIA) throw new Error(`La cantidad de ${que} (${cantidad}) supera lo pendiente en SAP (${maximo}).`);
+  if (!Number.isFinite(cantidad) || cantidad <= 0) throw new ErrorValidacion(`Cantidad inválida para ${que}.`);
+  if (cantidad > maximo + TOLERANCIA) throw new ErrorValidacion(`La cantidad de ${que} (${cantidad}) supera lo pendiente en SAP (${maximo}).`);
 }
 
 const hoySap = () => new Date().toISOString().slice(0, 10);
@@ -113,7 +121,7 @@ export async function crearListaPicking(datos: {
   lineas: LineaParaLiberar[];
 }): Promise<ListaPickingSap> {
   exigirEscrituraPermitida();
-  if (!datos.lineas.length) throw new Error("El picking no tiene líneas.");
+  if (!datos.lineas.length) throw new ErrorValidacion("El picking no tiene líneas.");
 
   // Validar contra SAP: solicitud y línea abiertas, cantidad <= pendiente.
   const solicitudes = new Map<number, SolicitudSap>();
@@ -149,11 +157,11 @@ export async function efectuarPicking(
 ): Promise<ListaPickingSap> {
   exigirEscrituraPermitida();
   const lista = await leerListaPicking(absEntry);
-  if (lista.Status === "ps_Closed") throw new Error(`La lista de picking ${absEntry} ya está cerrada en SAP.`);
+  if (lista.Status === "ps_Closed") throw new ErrorValidacion(`La lista de picking ${absEntry} ya está cerrada en SAP.`);
   for (const r of recogidas) {
     const l = lista.PickListsLines.find((x) => x.LineNumber === r.lineNumber);
-    if (!l) throw new Error(`La lista de picking ${absEntry} no tiene la línea ${r.lineNumber}.`);
-    if (!Number.isFinite(r.cantidad) || r.cantidad < 0) throw new Error(`Cantidad recogida inválida en la línea ${r.lineNumber}.`);
+    if (!l) throw new ErrorValidacion(`La lista de picking ${absEntry} no tiene la línea ${r.lineNumber}.`);
+    if (!Number.isFinite(r.cantidad) || r.cantidad < 0) throw new ErrorValidacion(`Cantidad recogida inválida en la línea ${r.lineNumber}.`);
   }
 
   const r = await conSesion("PATCH", `PickLists(${Math.trunc(absEntry)})`, {
@@ -174,7 +182,7 @@ export async function crearTransferencia(datos: {
   fecha?: string; // AAAA-MM-DD; por defecto hoy. Solo para pruebas en una compañía sin tasas de cambio del día.
 }): Promise<TransferenciaSap> {
   exigirEscrituraPermitida();
-  if (!datos.lineas.length) throw new Error("La transferencia no tiene líneas.");
+  if (!datos.lineas.length) throw new ErrorValidacion("La transferencia no tiene líneas.");
   const sol = await leerSolicitud(datos.solicitudEntry);
 
   const lineas = datos.lineas.map((x) => {
