@@ -134,6 +134,24 @@ Cada una la dispara una persona con permiso, se prueba primero en la compañía 
 - Falta verificar que Vercel llega al host de Service Layer.
 - **Candado de escritura** (desarrollador, 2026-12-16): variable `SAP_ESCRITURA_COMPANIA`. Solo se escribe si es igual a `SAP_COMPANY_DB`. Local: `PruebasFirplak`; Vercel: vacía hasta aprobar Firplak_SA.
 
+### Cómo se hace hoy en SAP (lectura de `$metadata` y documentos reales, 2026-12-16)
+
+Caso seguido en Firplak_SA (solo lectura): solicitud 74936 (MP-01 → MP-10) → lista de picking 45613 → transferencia 147641.
+
+- **Lista de picking** (`PickLists`, objeto 156, clave `Absoluteentry`): `PickDate`, `Name` (quien recoge, hoy un nombre de rol), `Remarks` (hoy la hora), `Status`. Líneas `PickListsLines`: `BaseObjectType = 1250000001` (solicitud de traslado), `OrderEntry` = DocEntry de la solicitud, `OrderRowID` = LineNum, `ReleasedQuantity`, `PreviouslyReleasedQuantity`, `PickedQuantity`, `PickStatus`.
+- Estados (`BoPickStatus`): `ps_Released`, `ps_Picked`, `ps_PartiallyPicked`, `ps_PartiallyDelivered`, `ps_Closed`. En Firplak_SA hay 45.613 listas: 45.611 cerradas, 2 parcialmente entregadas y ninguna abierta. Logística crea, efectúa y cierra la lista el mismo día.
+- **Transferencia** (`StockTransfers`): `FromWarehouse`, `ToWarehouse`, `Comments` (hoy «Basado en Solicitud de traslado N»). Líneas `StockTransferLines`: `BaseType = "InventoryTransferRequest"`, `BaseEntry`, `BaseLine`, `ItemCode`, `Quantity`, `FromWarehouseCode`, `WarehouseCode`. Al transferir, la solicitud y la lista de picking quedan cerradas.
+- **Línea de la solicitud** (`InventoryTransferRequests.StockTransferLines`): `LineNum`, `ItemCode`, `ItemDescription`, `Quantity`, `RemainingOpenQuantity`, `FromWarehouseCode`, `WarehouseCode`, `LineStatus`, `MeasureUnit`, `UoMCode`.
+- **Sin ubicaciones ni lotes:** ninguno de los 32 almacenes tiene ubicaciones activas, y ninguna línea reciente de picking o transferencia lleva lotes ni series. Las escrituras no necesitan asignar ubicaciones ni lotes.
+- Acciones de servicio que existen: `PickListsService_UpdateReleasedAllocation` y `PickListsService_Close`.
+- PruebasFirplak es una copia del 2026-10-30, con la misma estructura. Ahí se ve una línea recogida por encima de lo liberado (201,15 contra 183,27), así que SAP lo permite. La app no lo permitirá sin una alerta.
+
+**Cuerpos propuestos** (se confirman con pruebas en PruebasFirplak antes de usarlos):
+
+1. Crear lista: `POST PickLists` con `PickDate`, `Name` (persona de la app), `Remarks` («App Logística, picking #id») y una línea por línea de solicitud: `{ BaseObjectType: 1250000001, OrderEntry, OrderRowID, ReleasedQuantity }`.
+2. Efectuar: `PATCH PickLists(id)` con `PickListsLines: [{ LineNumber, PickedQuantity }]`.
+3. Transferir: un `POST StockTransfers` por solicitud, con `FromWarehouse`, `ToWarehouse`, `Comments` («Basado en Solicitud de traslado N. App Logística, entrega #id») y líneas `{ BaseType: "InventoryTransferRequest", BaseEntry, BaseLine, ItemCode, Quantity, FromWarehouseCode, WarehouseCode }`. Luego se verifica que la lista quede `ps_Closed`.
+
 ## 3. Datos (Supabase, 2026-12-16)
 
 Migración `supabase/migrations/20261216_logistica_picking_traslados.sql`, aplicada en Manufactura (schema `logistica`):
