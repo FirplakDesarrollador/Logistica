@@ -271,3 +271,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Picking-traslados lee SAP por Service Layer, no por SQL directo (desarrollador), en línea con la decisión de la Dirección del 2026-12-09 (Vibeworkflow: «Migrar consultas SQL a Service Layer y Supabase»).
 - Nueva skill `sap-service-layer-lectura` y variables `SAP_*` en `.env.example`. Las credenciales que aparecen en tarjetas de Vibeworkflow no se copian al repositorio.
+
+## [2026-12-16] migracion | picking-traslados: códigos de pasillo
+
+- El desarrollador confirmó el significado de T (tableros y láminas), NC O NE (no se mueven o no existen), FPK (la caja tiene otro código para fabricarla en Firplak), FERMETAL (de ese cliente) e INHOUSE (dotación de un proveedor en planta). Pendientes: P y CEDI. Ver ficha.

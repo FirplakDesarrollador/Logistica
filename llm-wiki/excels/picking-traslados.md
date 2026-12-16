@@ -72,6 +72,23 @@ Problemas conocidos detectados (de `lecciones.md`):
 | MP pesada | `PICKING!D2 = IF(VLOOKUP(A2,Hoja1!A:A,1,0)=A2,"PESADO","")` | `pendiente` | no |
 | Pasillo | `PICKING!E3 = VLOOKUP(A3,'[PICKING POR PASILLOS]TOTAL MP'!B:D,3,0)` | `pendiente` | no |
 
+### Códigos de pasillo (TOTAL MP, columna PASILLO)
+
+Significados confirmados por el desarrollador (2026-12-16):
+
+| Código | Significado | Artículos |
+|---|---|---|
+| `1` a `8` | Número de pasillo del Almacén MP | 1.666 |
+| `T` | Zona de **tableros**; ahí también se guardan las láminas (cartón) | 248 |
+| `NC O NE` | **No se mueven o no existen** | 468 (25 con stock) |
+| `FPK` / `fpk` | La misma caja tiene **otro código para fabricarla en Firplak** | 25 |
+| `FERMETAL` | Material **de ese cliente** | 3 |
+| `INHOUSE` | **Dotación que maneja un proveedor dentro de la planta** | 2 |
+| `PESADO`, `MESA`, `PAPELERIA` | Por su nombre: MP pesada, mesa de apoyo, papelería (no confirmados) | 146, 20, 26 |
+| `P`, `CEDI` | `pendiente` | 2, 2 |
+
+Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo código.
+
 ### Decisiones
 
 - **Fuente: SAP por Service Layer**, no SQL directo (desarrollador, 2026-12-15; alineado con la decisión de la Dirección del 2026-12-09). Skill `sap-service-layer-lectura`. La cuenta de Service Layer la entrega el desarrollador como variables de entorno.
@@ -81,7 +98,7 @@ Problemas conocidos detectados (de `lecciones.md`):
 
 1. **Autorización del traslado (lo que reemplaza la firma)**, pregunta de la Dirección de Logística: confirmación de quien recibe con su cuenta @firplak.com (recomendada), PIN en tableta o firma dibujada. ¿Quienes reciben tienen cuenta?
 2. ¿El pasillo existe en SAP (ubicaciones de almacén) o solo en `TOTAL MP`? Si solo está en el Excel, la app necesita un catálogo editable de pasillos.
-3. ¿Qué significan los pasillos `NC O NE`, `T`, `P`, `FPK`, `INHOUSE`, `FERMETAL`?
+3. ¿Qué significan los pasillos `P` (2 artículos) y `CEDI` (2)? El resto quedó resuelto (ver «Códigos de pasillo»).
 4. ¿La app lee la solicitud directo de SAP (número de solicitud o lista de picking) en lugar de copiar y pegar? (La app no escribe en SAP: liberar y transferir siguen en SAP.)
 5. ¿Solo MP-01 → MP-03, o también MP-11 y otros destinos?
 6. Dueño del Excel y quién valida.
