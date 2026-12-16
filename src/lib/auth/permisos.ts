@@ -12,7 +12,10 @@ export const CATALOGO_PERMISOS: DefinicionPermiso[] = [
   { permiso: "entregas.consultar", modulo: "Seguimiento de entregas", accion: "Consultar", descripcion: "Ver solicitudes, calendario de recepción e indicadores." },
   { permiso: "entregas.aprobar", modulo: "Seguimiento de entregas", accion: "Aprobar", descripcion: "Aprobar o rechazar reprogramaciones y reenviar solicitudes." },
   { permiso: "entregas.configurar", modulo: "Seguimiento de entregas", accion: "Configurar", descripcion: "Editar tiempos de proveedores y la configuración del envío automático." },
-  { permiso: "picking-traslados.consultar", modulo: "Picking y Traslados", accion: "Consultar", descripcion: "Ver el módulo." },
+  { permiso: "picking-traslados.consultar", modulo: "Picking y Traslados", accion: "Consultar", descripcion: "Ver solicitudes, pickings, entregas, historial y catálogo de pasillos." },
+  { permiso: "picking-traslados.separar", modulo: "Picking y Traslados", accion: "Separar", descripcion: "Generar el picking y confirmar lo separado (crea y efectúa la lista de picking en SAP)." },
+  { permiso: "picking-traslados.entregar", modulo: "Picking y Traslados", accion: "Entregar", descripcion: "Registrar la entrega con la firma de quien recibe (crea la transferencia de stock en SAP)." },
+  { permiso: "picking-traslados.pasillos", modulo: "Picking y Traslados", accion: "Pasillos", descripcion: "Editar el catálogo de pasillos y MP pesadas." },
 ];
 
 export const PERMISOS_VALIDOS = new Set(CATALOGO_PERMISOS.map((p) => p.permiso));

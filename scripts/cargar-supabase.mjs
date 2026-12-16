@@ -50,18 +50,34 @@ const modulos = {
       },
     ];
   },
+  // Catálogo inicial de pasillos (PICKING POR PASILLOS.xlsm, hoja TOTAL MP) y MP pesadas (Picking4, Hoja1).
+  // Solo inserta artículos nuevos: no pisa lo que Logística ya haya editado en la app.
+  "picking-traslados": () => {
+    const leerDe = (dir, archivo) => JSON.parse(readFileSync(path.join(raiz, "data", dir, archivo), "utf8"));
+    const pesadas = new Set(leerDe("picking-traslados", "hoja1.json").map((f) => String(f.CODIGO ?? "").trim()).filter(Boolean));
+    const descPesadas = new Map(leerDe("picking-traslados", "hoja1.json").map((f) => [String(f.CODIGO ?? "").trim(), f.DESCRIPCION]));
+    const filas = leerDe("picking-traslados-pasillos", "total-mp.json").map((f) => {
+      const item = String(f["Número de artículo"]).trim();
+      return { item_code: item, descripcion: f["Descripción del artículo"] ?? null, pasillo: String(f.PASILLO).trim().toUpperCase(), pesado: pesadas.has(item) };
+    });
+    const enTotal = new Set(filas.map((f) => f.item_code));
+    for (const item of pesadas) if (!enTotal.has(item)) filas.push({ item_code: item, descripcion: descPesadas.get(item) ?? null, pasillo: null, pesado: true });
+    return [{ tabla: "picking_articulos", filas, conflicto: "item_code", soloNuevas: true }];
+  },
 };
 
 if (!modulos[slug]) { console.error(`Módulo desconocido: ${slug}. Disponibles: ${Object.keys(modulos).join(", ")}`); process.exit(1); }
 
 let fallo = false;
-for (const { tabla, filas } of modulos[slug]()) {
+for (const { tabla, filas, conflicto = "fila_excel", soloNuevas = false } of modulos[slug]()) {
   for (let i = 0; i < filas.length; i += 1000) {
-    const { error } = await supabase.from(tabla).upsert(filas.slice(i, i + 1000), { onConflict: "fila_excel" });
+    const { error } = await supabase.from(tabla).upsert(filas.slice(i, i + 1000), { onConflict: conflicto, ignoreDuplicates: soloNuevas });
     if (error) { console.error(`✗ ${tabla} (lote desde ${i}): ${error.code ?? ""} ${error.message}`); fallo = true; break; }
   }
   // Solo filas que vienen del Excel (las agregadas desde la plataforma no tienen fila_excel).
-  const { count, error } = await supabase.from(tabla).select("*", { count: "exact", head: true }).not("fila_excel", "is", null);
+  let consulta = supabase.from(tabla).select("*", { count: "exact", head: true });
+  if (conflicto === "fila_excel") consulta = consulta.not("fila_excel", "is", null); // si no, cuenta toda la tabla
+  const { count, error } = await consulta;
   if (error) { console.error(`✗ ${tabla}: no se pudo contar (${error.message})`); fallo = true; continue; }
   console.log(`${count === filas.length ? "✓" : "✗"} ${tabla}: ${count} en Supabase / ${filas.length} en el Excel`);
   if (count !== filas.length) fallo = true;

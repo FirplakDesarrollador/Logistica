@@ -1,7 +1,7 @@
 ---
 status: en-migracion
-fase: 1
-updated: 2026-12-15
+fase: 3
+updated: 2026-12-16
 playbook: v0.2
 sources:
   - ../../excels-origen/picking-traslados/origen.json
@@ -132,3 +132,23 @@ Cada una la dispara una persona con permiso, se prueba primero en la compañía 
 - Compañía de pruebas: **PruebasFirplak**. Las escrituras se prueban ahí antes de Firplak_SA.
 - Lectura OK en ambas compañías (`InventoryTransferRequests`: DocEntry, DocNum, DocDate, FromWarehouse, ToWarehouse, DocumentStatus). Un primer intento contra Firplak_SA agotó los 60 s y el siguiente respondió en 2 s: tratar los tiempos agotados de SAP como error temporal con mensaje claro.
 - Falta verificar que Vercel llega al host de Service Layer.
+- **Candado de escritura** (desarrollador, 2026-12-16): variable `SAP_ESCRITURA_COMPANIA`. Solo se escribe si es igual a `SAP_COMPANY_DB`. Local: `PruebasFirplak`; Vercel: vacía hasta aprobar Firplak_SA.
+
+## 3. Datos (Supabase, 2026-12-16)
+
+Migración `supabase/migrations/20261216_logistica_picking_traslados.sql`, aplicada en Manufactura (schema `logistica`):
+
+| Tabla | Para qué | Quién escribe |
+|---|---|---|
+| `picking_ubicaciones` | Códigos de pasillo, significado y si generan alerta (`NC O NE`, `P`) | Permiso `pasillos` |
+| `picking_articulos` | Catálogo: pasillo y MP pesada por artículo | Permiso `pasillos` |
+| `picking_articulos_cambios` | Historial del catálogo (trigger) | Automático |
+| `picking_listas` | Cada picking (= lista de picking en SAP), con clave de idempotencia | Servidor |
+| `picking_lineas` | Líneas de las solicitudes, con cantidades solicitada, separada y entregada, y foto de pasillo y pesado | Servidor |
+| `picking_entregas` | Quién recibe (copia de empleados) y firma PNG cifrada (`bytea`) | Servidor |
+| `sap_escrituras` | Historial de toda escritura en SAP, con clave única para no repetirla | Servidor |
+
+- Función `picking_empleados_activos(p_buscar)`: nombre, cargo, área y planta de empleados activos; exige el permiso `entregar`. Máximo 50 resultados.
+- Permisos nuevos: `picking-traslados.separar`, `picking-traslados.entregar`, `picking-traslados.pasillos`.
+- **Carga inicial** (`node scripts/cargar-supabase.mjs picking-traslados`, solo inserta artículos nuevos): 2.362 artículos. Son los 2.338 de TOTAL MP más 24 MP pesadas de Hoja1 que no estaban en TOTAL MP; esas 24 quedan sin pasillo, así que salen con alerta. Las MP pesadas son 147; `MP PESADA` y Hoja1 son la misma lista.
+- Dato para revisar con Logística: de los 146 artículos con pasillo `PESADO`, solo 78 están en la lista de MP pesadas; además hay 45 artículos de la zona `T` que sí están en esa lista.

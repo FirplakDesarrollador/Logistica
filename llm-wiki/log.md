@@ -303,3 +303,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Cliente de Service Layer con certificate pinning (`src/lib/sap/service-layer.ts`) y prueba `npm run sap:probar`. Lectura OK en Firplak_SA y en la compañía de pruebas **PruebasFirplak**.
 - La cuenta es administradora (decisión del desarrollador): el límite a las tres escrituras aprobadas lo impone el código.
+
+## [2026-12-16] migracion | picking-traslados: tablas y catálogo (fase 3)
+
+- Migración `20261216_logistica_picking_traslados.sql`: 7 tablas con RLS, historial del catálogo, función de empleados activos y permisos `separar`, `entregar` y `pasillos`.
+- Catálogo inicial: 2.362 artículos (TOTAL MP más 24 MP pesadas que no estaban ahí).
+- Candado de escritura en SAP: `SAP_ESCRITURA_COMPANIA` debe ser igual a `SAP_COMPANY_DB` (local PruebasFirplak; Vercel vacía).
