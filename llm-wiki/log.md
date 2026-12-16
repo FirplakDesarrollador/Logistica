@@ -289,3 +289,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] decision | picking-traslados: receptores desde talento_humano.empleados
 
 - Quien recibe se elige de `talento_humano.empleados`, solo activos (340 hoy). Lectura por una función security definer en `logistica` (fase 3); no se toca el schema de la otra app.
+
+## [2026-12-16] decision | picking-traslados: firma cifrada sin PDF; análisis aprobado
+
+- Sin PDF ni actas: historial en listado con los detalles del traslado y la firma; la firma se guarda solo como PNG cifrado (AES-256-GCM, clave `FIRMAS_CLAVE`) y se descifra en el servidor para mostrarla.
+- El desarrollador aprobó la propuesta del módulo (solicitudes, picking, entrega con firma, historial, pasillos). La app no escribe en SAP.

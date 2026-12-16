@@ -52,7 +52,7 @@ Problemas conocidos detectados (de `lecciones.md`):
 - [x] Hoja vieja que se conserva (`Hoja2`).
 - [ ] Dependencia de otro libro: **nueva** (vínculo externo a SharePoint para el pasillo).
 
-## 2. Análisis (borrador, sin aprobar)
+## 2. Análisis (aprobado por el desarrollador el 2026-12-16)
 
 ### Proceso actual (Vibeworkflow + HDT)
 
@@ -105,9 +105,9 @@ Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo
 1. El auxiliar (con su sesión @firplak.com) abre la solicitud entregada y elige **quién recibe** de una lista de personas.
 2. Quien recibe **firma en la pantalla** (`signature_pad`, ventana a pantalla completa con Limpiar / Cancelar / Guardar; la firma se reduce a ~600 px en PNG para que pese poco).
 3. Validaciones antes de guardar: persona, solicitud y firma obligatorias; bloqueo contra doble toque.
-4. Se genera el **acta de entrega del traslado en PDF** (jsPDF, logo Firplak): fecha y hora, número de solicitud de SAP, almacén origen y destino, artículos y cantidades entregadas, observaciones o diferencias, quién entrega (usuario de la sesión) y quién recibe con su firma.
-5. El PDF se guarda en un bucket **privado** de Supabase Storage y queda un registro en `logistica` (solicitud, receptor, firma, ruta del PDF, usuario y fecha), con RLS; si se reintenta tras un error no se duplica (como en TI).
-6. El PDF se descarga y queda consultable en el módulo. Con el acta firmada, el auxiliar crea la transferencia de stock en SAP (la app no escribe en SAP).
+4. **Sin PDF ni acta** (decisión del desarrollador, 2026-12-16). Se guarda solo un registro del traslado: fecha y hora, solicitud(es) de SAP, bodega de origen y destino, artículos y cantidades entregadas, alertas u observaciones, quién entrega (sesión) y quién recibe.
+5. La firma se guarda **solo como PNG cifrado** (AES-256-GCM en el servidor, clave en la variable `FIRMAS_CLAVE`; nunca en texto claro en la base). Al consultar, el servidor la descifra y la app la muestra como imagen.
+6. **Historial**: listado de los traslados con sus detalles y la firma como imagen. Si se reintenta tras un error no se duplica. Con la entrega firmada, el auxiliar crea la transferencia de stock en SAP (la app no escribe en SAP).
 
 **Quién recibe:** se elige de `talento_humano.empleados`, **solo activos** (desarrollador, 2026-12-16). Hoy: 340 activos de 1.029 (empresas Firplak, Jiro, Saitemp y Vinculamos; 28 plantas). Se muestran nombre, cargo, área y planta. La tabla la mantiene otra app y solo el rol `postgres` tiene acceso: **no se modifica nada en `talento_humano`**. La app la lee con una función `security definer` en el schema `logistica` que devuelve solo esas columnas de los activos y exige permiso del módulo (se crea en la fase 3, en una migración). No tiene correo, así que la identidad de quien recibe es la persona elegida más su firma; quien entrega queda con su sesión @firplak.com.
 
