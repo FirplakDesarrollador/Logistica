@@ -124,4 +124,11 @@ Cada una la dispara una persona con permiso, se prueba primero en la compañía 
 ### Preguntas abiertas
 
 1. Código de pasillo `P`: sin significado conocido.
-2. Cuenta de Service Layer: el desarrollador pone los valores en `.env.local` y Vercel.
+2. Cuenta de Service Layer: resuelta. Variables `SAP_*` en `.env.local` (2026-12-16); falta ponerlas en Vercel. Es una cuenta administradora (decisión del desarrollador), así que el límite a las tres operaciones lo pone el código, no el permiso del usuario de SAP.
+
+### Conexión a SAP (verificada 2026-12-16)
+
+- Cliente `src/lib/sap/service-layer.ts` con certificate pinning (`SAP_SL_CERT_SHA256`). Prueba: `npm run sap:probar [-- --compania PruebasFirplak]`, solo lectura.
+- Compañía de pruebas: **PruebasFirplak**. Las escrituras se prueban ahí antes de Firplak_SA.
+- Lectura OK en ambas compañías (`InventoryTransferRequests`: DocEntry, DocNum, DocDate, FromWarehouse, ToWarehouse, DocumentStatus). Un primer intento contra Firplak_SA agotó los 60 s y el siguiente respondió en 2 s: tratar los tiempos agotados de SAP como error temporal con mensaje claro.
+- Falta verificar que Vercel llega al host de Service Layer.

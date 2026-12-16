@@ -298,3 +298,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] decision | picking-traslados: la app escribe en SAP
 
 - Corrección del desarrollador: la app debe hacer los tres pasos manuales en SAP (lista de picking, picking efectuado, transferencia de stock) por Service Layer. Nueva skill `sap-service-layer-escritura`: operaciones cerradas, disparadas por una persona, probadas primero en la compañía de pruebas, idempotentes y con historial.
+
+## [2026-12-16] decision | picking-traslados: conexión a SAP verificada
+
+- Cliente de Service Layer con certificate pinning (`src/lib/sap/service-layer.ts`) y prueba `npm run sap:probar`. Lectura OK en Firplak_SA y en la compañía de pruebas **PruebasFirplak**.
+- La cuenta es administradora (decisión del desarrollador): el límite a las tres escrituras aprobadas lo impone el código.

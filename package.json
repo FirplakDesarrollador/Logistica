@@ -9,7 +9,8 @@
     "lint": "eslint",
     "excel:perfil": "node scripts/excel-a-json.mjs",
     "excel:descargar": "node scripts/descargar-sharepoint.mjs",
-    "excel:traer": "node scripts/traer-excel.mjs"
+    "excel:traer": "node scripts/traer-excel.mjs",
+    "sap:probar": "node --conditions=react-server scripts/probar-sap.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
