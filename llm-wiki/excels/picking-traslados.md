@@ -132,7 +132,8 @@ Cada una la dispara una persona con permiso, se prueba primero en la compañía 
 - Compañía de pruebas: **PruebasFirplak**. Las escrituras se prueban ahí antes de Firplak_SA.
 - Lectura OK en ambas compañías (`InventoryTransferRequests`: DocEntry, DocNum, DocDate, FromWarehouse, ToWarehouse, DocumentStatus). Un primer intento contra Firplak_SA agotó los 60 s y el siguiente respondió en 2 s: tratar los tiempos agotados de SAP como error temporal con mensaje claro.
 - Falta verificar que Vercel llega al host de Service Layer.
-- **Candado de escritura** (desarrollador, 2026-12-16): variable `SAP_ESCRITURA_COMPANIA`. Solo se escribe si es igual a `SAP_COMPANY_DB`. Local: `PruebasFirplak`; Vercel: vacía hasta aprobar Firplak_SA.
+- **Candado de escritura** (desarrollador, 2026-12-16): variable `SAP_ESCRITURA_COMPANIA`. Solo se escribe si es igual a `SAP_COMPANY_DB`.
+- **Todo en pruebas hasta confirmar el proceso** (desarrollador, 2026-12-16): local y Vercel con `SAP_COMPANY_DB=PruebasFirplak` y `SAP_ESCRITURA_COMPANIA=PruebasFirplak`. El módulo muestra el aviso «Entorno de pruebas de SAP» en todas las pantallas. Para pasar a producción, cuando el desarrollador lo confirme: cambiar las dos variables a `Firplak_SA` en Vercel. Los pickings de Supabase se guardan por compañía, así que los de prueba no se mezclan con los reales.
 
 ### Cómo se hace hoy en SAP (lectura de `$metadata` y documentos reales, 2026-12-16)
 

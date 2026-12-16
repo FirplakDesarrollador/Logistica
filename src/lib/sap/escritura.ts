@@ -5,8 +5,8 @@ import { companiaSap, conSesion, errorDeRespuesta, slGet } from "./service-layer
 // en la ficha de picking-traslados; no hay una función genérica para escribir.
 //
 // Candado: solo se escribe si la compañía a la que apunta la app (SAP_COMPANY_DB) es exactamente la
-// autorizada en SAP_ESCRITURA_COMPANIA. Local: PruebasFirplak. Vercel: vacía hasta que el desarrollador
-// apruebe pasar a Firplak_SA.
+// autorizada en SAP_ESCRITURA_COMPANIA. Mientras se valida el proceso, local y Vercel usan PruebasFirplak
+// en las dos; se pasa a Firplak_SA cuando el desarrollador lo apruebe.
 
 /** Validación previa que impidió escribir: SAP no recibió nada. */
 export class ErrorValidacion extends Error {

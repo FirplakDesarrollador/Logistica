@@ -322,3 +322,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] migracion | picking-traslados: pantallas de Solicitudes y Picking
 
 - Solicitudes abiertas de SAP con selección, revisión del picking por pasillo, generación (crea la lista de picking en SAP), lista de pickings y detalle con confirmación de lo separado (efectúa el picking en SAP). Columna nueva `picking_lineas.sap_linea`.
+
+## [2026-12-16] decision | picking-traslados: todo en PruebasFirplak hasta confirmar el proceso
+
+- Local y Vercel apuntan a PruebasFirplak (lectura y escritura). Aviso de entorno de pruebas en todas las pantallas del módulo. El paso a Firplak_SA es cambiar `SAP_COMPANY_DB` y `SAP_ESCRITURA_COMPANIA` cuando el desarrollador lo confirme.
