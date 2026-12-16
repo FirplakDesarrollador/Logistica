@@ -94,11 +94,21 @@ Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo
 - **Fuente: SAP por Service Layer**, no SQL directo (desarrollador, 2026-12-15; alineado con la decisión de la Dirección del 2026-12-09). Skill `sap-service-layer-lectura`. La cuenta de Service Layer la entrega el desarrollador como variables de entorno.
 - Pasos que escriben en SAP (liberar lista de picking, efectuar picking, crear transferencia de stock): siguen en SAP; la app es de solo lectura salvo que la Dirección decida otra cosa.
 
+### Entrega y firma (decisión del desarrollador, 2026-12-16)
+
+**Firma en la pantalla**, con el mismo proceso de la app de TI (acta de entrega de equipos: `Desktop/TI`, `src/components/SignaturePad.tsx`, `src/app/dashboard/inventory/assign/page.tsx`, `src/lib/pdf-utils.ts`). Reemplaza la firma en papel del paso 4 del proceso actual.
+
+1. El auxiliar (con su sesión @firplak.com) abre la solicitud entregada y elige **quién recibe** de una lista de personas.
+2. Quien recibe **firma en la pantalla** (`signature_pad`, ventana a pantalla completa con Limpiar / Cancelar / Guardar; la firma se reduce a ~600 px en PNG para que pese poco).
+3. Validaciones antes de guardar: persona, solicitud y firma obligatorias; bloqueo contra doble toque.
+4. Se genera el **acta de entrega del traslado en PDF** (jsPDF, logo Firplak): fecha y hora, número de solicitud de SAP, almacén origen y destino, artículos y cantidades entregadas, observaciones o diferencias, quién entrega (usuario de la sesión) y quién recibe con su firma.
+5. El PDF se guarda en un bucket **privado** de Supabase Storage y queda un registro en `logistica` (solicitud, receptor, firma, ruta del PDF, usuario y fecha), con RLS; si se reintenta tras un error no se duplica (como en TI).
+6. El PDF se descarga y queda consultable en el módulo. Con el acta firmada, el auxiliar crea la transferencia de stock en SAP (la app no escribe en SAP).
+
 ### Preguntas abiertas
 
-1. **Autorización del traslado (lo que reemplaza la firma)**, pregunta de la Dirección de Logística: confirmación de quien recibe con su cuenta @firplak.com (recomendada), PIN en tableta o firma dibujada. ¿Quienes reciben tienen cuenta?
+1. Lista de personas que reciben: ¿se puede leer `talento_humano.empleados` (Manufactura, la mantiene otra app) o se lleva una lista propia de receptores por bodega?
 2. ¿El pasillo existe en SAP (ubicaciones de almacén) o solo en `TOTAL MP`? Si solo está en el Excel, la app necesita un catálogo editable de pasillos.
 3. ¿Qué significan los pasillos `P` (2 artículos) y `CEDI` (2)? El resto quedó resuelto (ver «Códigos de pasillo»).
-4. ¿La app lee la solicitud directo de SAP (número de solicitud o lista de picking) en lugar de copiar y pegar? (La app no escribe en SAP: liberar y transferir siguen en SAP.)
-5. ¿Solo MP-01 → MP-03, o también MP-11 y otros destinos?
-6. Dueño del Excel y quién valida.
+4. ¿Solo MP-01 → MP-03, o también MP-11 y otros destinos?
+5. Dueño del Excel y quién valida.

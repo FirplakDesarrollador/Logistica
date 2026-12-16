@@ -275,3 +275,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] migracion | picking-traslados: códigos de pasillo
 
 - El desarrollador confirmó el significado de T (tableros y láminas), NC O NE (no se mueven o no existen), FPK (la caja tiene otro código para fabricarla en Firplak), FERMETAL (de ese cliente) e INHOUSE (dotación de un proveedor en planta). Pendientes: P y CEDI. Ver ficha.
+
+## [2026-12-16] decision | picking-traslados: firma en pantalla
+
+- La firma de quien recibe el traslado se toma en la pantalla, con el mismo proceso de la app de TI (signature_pad, acta PDF con jsPDF, PDF en Storage privado y registro con RLS). Reemplaza la firma en papel. Ver ficha, sección 2.
