@@ -109,8 +109,9 @@ Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo
 5. El PDF se guarda en un bucket **privado** de Supabase Storage y queda un registro en `logistica` (solicitud, receptor, firma, ruta del PDF, usuario y fecha), con RLS; si se reintenta tras un error no se duplica (como en TI).
 6. El PDF se descarga y queda consultable en el módulo. Con el acta firmada, el auxiliar crea la transferencia de stock en SAP (la app no escribe en SAP).
 
+**Quién recibe:** se elige de `talento_humano.empleados`, **solo activos** (desarrollador, 2026-12-16). Hoy: 340 activos de 1.029 (empresas Firplak, Jiro, Saitemp y Vinculamos; 28 plantas). Se muestran nombre, cargo, área y planta. La tabla la mantiene otra app y solo el rol `postgres` tiene acceso: **no se modifica nada en `talento_humano`**. La app la lee con una función `security definer` en el schema `logistica` que devuelve solo esas columnas de los activos y exige permiso del módulo (se crea en la fase 3, en una migración). No tiene correo, así que la identidad de quien recibe es la persona elegida más su firma; quien entrega queda con su sesión @firplak.com.
+
 ### Preguntas abiertas
 
-1. Lista de personas que reciben: ¿se puede leer `talento_humano.empleados` (Manufactura, la mantiene otra app) o se lleva una lista propia de receptores por bodega?
-2. Código de pasillo `P`: sin significado conocido.
-3. Cuenta de Service Layer: el desarrollador pone los valores en `.env.local` y Vercel.
+1. Código de pasillo `P`: sin significado conocido.
+2. Cuenta de Service Layer: el desarrollador pone los valores en `.env.local` y Vercel.

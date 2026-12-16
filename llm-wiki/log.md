@@ -285,3 +285,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - El pasillo solo existe en `TOTAL MP` (no en SAP): catálogo editable en la app. CEDI = se almacena en el CEDI; P sin significado conocido.
 - Artículos sin ubicación en una solicitud: alerta, no bloqueo. Alcance: traslados entre todas las bodegas. Dueño: Logística.
 - Variables `SAP_*` agregadas sin valores a `.env.local` (las llena el desarrollador).
+
+## [2026-12-16] decision | picking-traslados: receptores desde talento_humano.empleados
+
+- Quien recibe se elige de `talento_humano.empleados`, solo activos (340 hoy). Lectura por una función security definer en `logistica` (fase 3); no se toca el schema de la otra app.
