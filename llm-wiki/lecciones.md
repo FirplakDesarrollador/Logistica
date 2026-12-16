@@ -231,5 +231,5 @@ _(Patrones visuales que funcionaron, registrados por el agente `disenador-firpla
 ### Tiempo agotado en una escritura a SAP
 - Síntoma: el primer login después de un rato sin uso tarda más de 60 s; el siguiente responde en segundos.
 - Causa: probablemente SAP abre la compañía en frío. No se confirmó.
-- Solución: si una escritura se corta por tiempo, no se sabe si SAP creó el documento. Antes de reintentar, buscarlo en SAP; registrar la escritura como `pendiente` y verificarla.
-- Apariciones: picking-traslados (1)
+- Solución: el cliente (`src/lib/sap/service-layer.ts`) reintenta una vez el login y las lecturas (GET) que no responden; no reintenta escrituras. Si una escritura se corta por tiempo, no se sabe si SAP creó el documento: antes de reintentar, buscarlo en SAP; registrar la escritura como `pendiente` y verificarla.
+- Apariciones: picking-traslados (2; la segunda al abrir la app con `npm run dev`, 2026-12-16)

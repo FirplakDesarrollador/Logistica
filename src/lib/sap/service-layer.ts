@@ -100,6 +100,13 @@ type Respuesta = { status: number; cookies: string[]; cuerpo: unknown };
 
 const TIEMPO_MAXIMO_MS = 60_000;
 
+/** SAP no respondió (tiempo agotado o conexión cortada): no se sabe si hizo algo. */
+export class ErrorSinRespuesta extends Error {}
+
+const esSinRespuesta = (e: unknown) =>
+  e instanceof ErrorSinRespuesta ||
+  (e instanceof Error && /ECONNRESET|ETIMEDOUT|ECONNREFUSED|EPIPE|socket hang up/i.test(`${(e as NodeJS.ErrnoException).code ?? ""} ${e.message}`));
+
 function peticion(
   metodo: "GET" | "POST" | "PATCH",
   ruta: string,
@@ -144,7 +151,7 @@ function peticion(
         res.on("error", rechazar);
       },
     );
-    req.setTimeout(TIEMPO_MAXIMO_MS, () => req.destroy(new Error("SAP no respondió a tiempo.")));
+    req.setTimeout(TIEMPO_MAXIMO_MS, () => req.destroy(new ErrorSinRespuesta("SAP no respondió a tiempo.")));
     req.on("error", rechazar);
     if (datos) req.write(datos);
     req.end();
@@ -188,9 +195,17 @@ const iniciando = new Map<string, Promise<Sesion>>();
 
 async function iniciarSesion(compania: string): Promise<Sesion> {
   const c = leerConfig();
-  const r = await peticion("POST", "Login", {
-    cuerpo: { CompanyDB: compania, UserName: c.usuario, Password: c.clave },
-  });
+  const login = () => peticion("POST", "Login", { cuerpo: { CompanyDB: compania, UserName: c.usuario, Password: c.clave } });
+  // El primer login después de un rato sin uso a veces no responde en 60 s y el siguiente sí (lecciones, «SAP»).
+  // Iniciar sesión no crea documentos, así que se reintenta una vez.
+  let r: Respuesta;
+  try {
+    r = await login();
+  } catch (e) {
+    if (!esSinRespuesta(e)) throw e;
+    console.warn(`SAP no respondió al iniciar sesión en ${compania}; se reintenta una vez.`);
+    r = await login();
+  }
   if (r.status !== 200) throw errorDeRespuesta(r, "iniciar sesión");
   const galletas = r.cookies
     .map((g) => g.split(";")[0].trim())
@@ -223,7 +238,15 @@ export async function conSesion(
 ): Promise<Respuesta> {
   const compania = opciones.compania ?? leerConfig().companyDb;
   let s = await obtenerSesion(compania);
-  let r = await peticion(metodo, ruta, { ...opciones, cookie: s.cookie });
+  let r: Respuesta;
+  try {
+    r = await peticion(metodo, ruta, { ...opciones, cookie: s.cookie });
+  } catch (e) {
+    // Solo las lecturas se reintentan: una escritura sin respuesta se verifica en SAP antes de repetirla.
+    if (metodo !== "GET" || !esSinRespuesta(e)) throw e;
+    console.warn(`SAP no respondió a ${ruta.split("?")[0]}; se reintenta una vez.`);
+    r = await peticion(metodo, ruta, { ...opciones, cookie: s.cookie });
+  }
   if (r.status === 401) {
     s = await obtenerSesion(compania, true);
     r = await peticion(metodo, ruta, { ...opciones, cookie: s.cookie });
