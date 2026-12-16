@@ -169,6 +169,13 @@ function errorDeRespuesta(r: Respuesta, accion: string): ErrorSap {
       codigo,
     );
   }
+  if (/update the exchange rate|actualizar el tipo de cambio/i.test(texto)) {
+    return new ErrorSap(
+      `SAP no tiene cargada la tasa de cambio del día y no deja ${accion}. Pida a Contabilidad que la cargue y vuelva a intentar.`,
+      r.status,
+      codigo,
+    );
+  }
   return new ErrorSap(`SAP respondió ${r.status} al ${accion}${texto ? `: ${texto}` : "."}`, r.status, codigo);
 }
 

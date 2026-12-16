@@ -1,8 +1,8 @@
 import "server-only";
-import { companiaSap } from "./service-layer";
+import { companiaSap, conSesion, errorDeRespuesta, slGet } from "./service-layer.ts";
 
 // Escrituras en SAP (skill sap-service-layer-escritura). Aquí solo viven las operaciones aprobadas
-// en la ficha del módulo; no hay una función genérica para escribir.
+// en la ficha de picking-traslados; no hay una función genérica para escribir.
 //
 // Candado: solo se escribe si la compañía a la que apunta la app (SAP_COMPANY_DB) es exactamente la
 // autorizada en SAP_ESCRITURA_COMPANIA. Local: PruebasFirplak. Vercel: vacía hasta que el desarrollador
@@ -29,4 +29,181 @@ export function exigirEscrituraPermitida(): string {
   const r = escrituraPermitida();
   if (!r.permitida) throw new Error(r.motivo);
   return r.compania;
+}
+
+// ===== Lectura de apoyo (los datos para escribir se leen de SAP, no del navegador) =====
+
+const OBJETO_SOLICITUD_TRASLADO = 1250000001;
+const TOLERANCIA = 1e-6;
+
+export type LineaSolicitudSap = {
+  LineNum: number;
+  ItemCode: string;
+  ItemDescription: string | null;
+  Quantity: number;
+  RemainingOpenQuantity: number;
+  FromWarehouseCode: string;
+  WarehouseCode: string;
+  LineStatus: string;
+  MeasureUnit: string | null;
+};
+
+export type SolicitudSap = {
+  DocEntry: number;
+  DocNum: number;
+  FromWarehouse: string;
+  ToWarehouse: string;
+  DocumentStatus: string;
+  StockTransferLines: LineaSolicitudSap[];
+};
+
+export async function leerSolicitud(docEntry: number): Promise<SolicitudSap> {
+  return slGet<SolicitudSap>(
+    `InventoryTransferRequests(${Math.trunc(docEntry)})?$select=DocEntry,DocNum,FromWarehouse,ToWarehouse,DocumentStatus,StockTransferLines`,
+  );
+}
+
+export type LineaListaSap = {
+  LineNumber: number;
+  OrderEntry: number;
+  OrderRowID: number;
+  ReleasedQuantity: number;
+  PreviouslyReleasedQuantity: number;
+  PickedQuantity: number;
+  PickStatus: string;
+  BaseObjectType: number;
+};
+
+export type ListaPickingSap = {
+  Absoluteentry: number;
+  Name: string | null;
+  PickDate: string;
+  Remarks: string | null;
+  Status: string;
+  PickListsLines: LineaListaSap[];
+};
+
+export async function leerListaPicking(absEntry: number): Promise<ListaPickingSap> {
+  return slGet<ListaPickingSap>(`PickLists(${Math.trunc(absEntry)})`);
+}
+
+function lineaAbierta(sol: SolicitudSap, lineNum: number): LineaSolicitudSap {
+  if (sol.DocumentStatus !== "bost_Open") throw new Error(`La solicitud ${sol.DocNum} ya está cerrada en SAP.`);
+  const l = sol.StockTransferLines.find((x) => x.LineNum === lineNum);
+  if (!l) throw new Error(`La solicitud ${sol.DocNum} no tiene la línea ${lineNum}.`);
+  if (l.LineStatus !== "bost_Open") throw new Error(`La línea ${lineNum} de la solicitud ${sol.DocNum} ya está cerrada en SAP.`);
+  return l;
+}
+
+function cantidadValida(cantidad: number, maximo: number, que: string) {
+  if (!Number.isFinite(cantidad) || cantidad <= 0) throw new Error(`Cantidad inválida para ${que}.`);
+  if (cantidad > maximo + TOLERANCIA) throw new Error(`La cantidad de ${que} (${cantidad}) supera lo pendiente en SAP (${maximo}).`);
+}
+
+const hoySap = () => new Date().toISOString().slice(0, 10);
+const corto = (t: string, n: number) => t.trim().slice(0, n);
+
+// ===== Operación 1: crear la lista de picking (liberar para picking) =====
+
+export type LineaParaLiberar = { solicitudEntry: number; linea: number; cantidad: number };
+
+export async function crearListaPicking(datos: {
+  recoge: string; // nombre de quien separa (campo Name de SAP)
+  observacion: string; // Remarks
+  lineas: LineaParaLiberar[];
+}): Promise<ListaPickingSap> {
+  exigirEscrituraPermitida();
+  if (!datos.lineas.length) throw new Error("El picking no tiene líneas.");
+
+  // Validar contra SAP: solicitud y línea abiertas, cantidad <= pendiente.
+  const solicitudes = new Map<number, SolicitudSap>();
+  for (const l of datos.lineas) {
+    if (!solicitudes.has(l.solicitudEntry)) solicitudes.set(l.solicitudEntry, await leerSolicitud(l.solicitudEntry));
+    const sol = solicitudes.get(l.solicitudEntry)!;
+    const linea = lineaAbierta(sol, l.linea);
+    cantidadValida(l.cantidad, linea.RemainingOpenQuantity, `${linea.ItemCode} (solicitud ${sol.DocNum})`);
+  }
+
+  const r = await conSesion("POST", "PickLists", {
+    cuerpo: {
+      PickDate: hoySap(),
+      Name: corto(datos.recoge, 150),
+      Remarks: corto(datos.observacion, 250),
+      PickListsLines: datos.lineas.map((l) => ({
+        BaseObjectType: OBJETO_SOLICITUD_TRASLADO,
+        OrderEntry: l.solicitudEntry,
+        OrderRowID: l.linea,
+        ReleasedQuantity: l.cantidad,
+      })),
+    },
+  });
+  if (r.status !== 201) throw errorDeRespuesta(r, "crear la lista de picking");
+  return r.cuerpo as ListaPickingSap;
+}
+
+// ===== Operación 2: efectuar el picking (cantidades recogidas) =====
+
+export async function efectuarPicking(
+  absEntry: number,
+  recogidas: { lineNumber: number; cantidad: number }[],
+): Promise<ListaPickingSap> {
+  exigirEscrituraPermitida();
+  const lista = await leerListaPicking(absEntry);
+  if (lista.Status === "ps_Closed") throw new Error(`La lista de picking ${absEntry} ya está cerrada en SAP.`);
+  for (const r of recogidas) {
+    const l = lista.PickListsLines.find((x) => x.LineNumber === r.lineNumber);
+    if (!l) throw new Error(`La lista de picking ${absEntry} no tiene la línea ${r.lineNumber}.`);
+    if (!Number.isFinite(r.cantidad) || r.cantidad < 0) throw new Error(`Cantidad recogida inválida en la línea ${r.lineNumber}.`);
+  }
+
+  const r = await conSesion("PATCH", `PickLists(${Math.trunc(absEntry)})`, {
+    cuerpo: { PickListsLines: recogidas.map((x) => ({ LineNumber: x.lineNumber, PickedQuantity: x.cantidad })) },
+  });
+  if (r.status !== 204 && r.status !== 200) throw errorDeRespuesta(r, "efectuar el picking");
+  return leerListaPicking(absEntry);
+}
+
+// ===== Operación 3: crear la transferencia de stock basada en la solicitud =====
+
+export type TransferenciaSap = { DocEntry: number; DocNum: number };
+
+export async function crearTransferencia(datos: {
+  solicitudEntry: number;
+  comentario: string;
+  lineas: { linea: number; cantidad: number }[];
+  fecha?: string; // AAAA-MM-DD; por defecto hoy. Solo para pruebas en una compañía sin tasas de cambio del día.
+}): Promise<TransferenciaSap> {
+  exigirEscrituraPermitida();
+  if (!datos.lineas.length) throw new Error("La transferencia no tiene líneas.");
+  const sol = await leerSolicitud(datos.solicitudEntry);
+
+  const lineas = datos.lineas.map((x) => {
+    const l = lineaAbierta(sol, x.linea);
+    cantidadValida(x.cantidad, l.RemainingOpenQuantity, `${l.ItemCode} (solicitud ${sol.DocNum})`);
+    return {
+      BaseType: "InventoryTransferRequest",
+      BaseEntry: sol.DocEntry,
+      BaseLine: l.LineNum,
+      ItemCode: l.ItemCode,
+      Quantity: x.cantidad,
+      FromWarehouseCode: l.FromWarehouseCode,
+      WarehouseCode: l.WarehouseCode,
+    };
+  });
+
+  const fecha = datos.fecha && /^\d{4}-\d{2}-\d{2}$/.test(datos.fecha) ? datos.fecha : hoySap();
+  const r = await conSesion("POST", "StockTransfers", {
+    cuerpo: {
+      DocDate: fecha,
+      DueDate: fecha,
+      TaxDate: fecha,
+      FromWarehouse: sol.FromWarehouse,
+      ToWarehouse: sol.ToWarehouse,
+      Comments: corto(`Basado en Solicitud de traslado ${sol.DocNum}. ${datos.comentario}`, 250),
+      StockTransferLines: lineas,
+    },
+  });
+  if (r.status !== 201) throw errorDeRespuesta(r, "crear la transferencia de stock");
+  const doc = r.cuerpo as TransferenciaSap;
+  return { DocEntry: doc.DocEntry, DocNum: doc.DocNum };
 }

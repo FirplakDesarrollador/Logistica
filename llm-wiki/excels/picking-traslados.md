@@ -152,6 +152,21 @@ Caso seguido en Firplak_SA (solo lectura): solicitud 74936 (MP-01 → MP-10) →
 2. Efectuar: `PATCH PickLists(id)` con `PickListsLines: [{ LineNumber, PickedQuantity }]`.
 3. Transferir: un `POST StockTransfers` por solicitud, con `FromWarehouse`, `ToWarehouse`, `Comments` («Basado en Solicitud de traslado N. App Logística, entrega #id») y líneas `{ BaseType: "InventoryTransferRequest", BaseEntry, BaseLine, ItemCode, Quantity, FromWarehouseCode, WarehouseCode }`. Luego se verifica que la lista quede `ps_Closed`.
 
+### Prueba de escritura en PruebasFirplak (aprobada por el desarrollador, 2026-12-16)
+
+Código: `crearListaPicking`, `efectuarPicking` y `crearTransferencia` en `src/lib/sap/escritura.ts`, con el candado `SAP_ESCRITURA_COMPANIA`. Solicitud de prueba 73489 (DocEntry 76197, PT-03 → PT-08, 1 unidad):
+
+| Paso | Resultado |
+|---|---|
+| 1. `POST PickLists` | Lista **44418**, `ps_Released`, liberado 1 |
+| 2. `PATCH PickLists(44418)` con `PickedQuantity` | `ps_Picked`, recogido 1 |
+| 3. `POST StockTransfers` basada en la solicitud | Transferencia **145344**. SAP cerró la lista (`ps_Closed`) y la solicitud (`bost_Close`) solo |
+
+Aprendido en la prueba:
+
+- **Tasa de cambio del día:** SAP no crea la transferencia sin la tasa de cambio de la fecha («Update the exchange rate»). La revisa en `DocDate`, `DueDate` y `TaxDate`, que por defecto son hoy. PruebasFirplak no tiene tasas después del 2026-10-30, así que la prueba se hizo con fecha 2026-10-30 en las tres. En Firplak_SA las tasas se cargan a diario. Si falta, la app muestra «SAP no tiene cargada la tasa de cambio del día…». `crearTransferencia` acepta `fecha` solo para pruebas; en la app siempre es hoy.
+- **Tiempo agotado en el primer inicio de sesión:** dos veces, el primer login después de un rato sin uso no respondió en 60 s; el siguiente respondió en segundos. En una escritura, un tiempo agotado no dice si SAP creó el documento. Antes de reintentar hay que buscarlo en SAP; en la prueba no se había creado nada. La app debe registrar la escritura como `pendiente` en `sap_escrituras` y verificarla en SAP antes de repetirla.
+
 ## 3. Datos (Supabase, 2026-12-16)
 
 Migración `supabase/migrations/20261216_logistica_picking_traslados.sql`, aplicada en Manufactura (schema `logistica`):

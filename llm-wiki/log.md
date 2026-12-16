@@ -313,3 +313,8 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] migracion | picking-traslados: lectura de SAP (lista de picking y transferencia)
 
 - `$metadata` y un caso real (solicitud → lista de picking → transferencia) leídos por Service Layer, solo lectura. Sin ubicaciones ni lotes en los almacenes. Cuerpos de escritura propuestos en la ficha; se prueban en PruebasFirplak con aprobación del desarrollador.
+
+## [2026-12-16] migracion | picking-traslados: prueba de escritura en PruebasFirplak
+
+- Aprobada por el desarrollador. Las tres operaciones funcionaron con el código de la app (`src/lib/sap/escritura.ts`): lista de picking 44418, picking efectuado y transferencia 145344. SAP cerró la lista y la solicitud 73489 solo.
+- La transferencia exige la tasa de cambio del día (PruebasFirplak no tiene tasas después del 2026-10-30; la prueba se fechó ese día). Lecciones nuevas en la sección SAP.
