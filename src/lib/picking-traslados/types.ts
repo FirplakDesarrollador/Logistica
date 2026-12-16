@@ -64,3 +64,8 @@ export const ESTADO_LISTA_TEXTO: Record<EstadoLista, string> = {
 
 /** Marca que la app pone en Remarks de la lista de picking de SAP; permite encontrarla si una respuesta se pierde. */
 export const marcaListaSap = (id: number) => `App Logística · picking ${id}`;
+
+/** Marca de la entrega en el comentario de la transferencia de SAP (para encontrarla si una respuesta se pierde). */
+export const marcaEntregaSap = (id: number) => `App Logística · entrega ${id}`;
+
+export type Receptor = { id: number; nombre: string; cargo: string | null; area: string | null; planta: string | null };

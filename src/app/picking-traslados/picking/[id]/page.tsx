@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CircleAlert, Clock3, Info } from "lucide-react";
+import { ArrowLeft, CircleAlert, Clock3, History, Info, Signature } from "lucide-react";
+import { AnularPicking } from "@/components/picking-traslados/AccionesPicking";
 import ChipLista from "@/components/picking-traslados/ChipLista";
 import ConfirmarSeparado, { type GrupoSeparar } from "@/components/picking-traslados/ConfirmarSeparado";
 import TablaPicking from "@/components/picking-traslados/TablaPicking";
@@ -10,7 +11,7 @@ import { puede } from "@/lib/auth/permisos";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { escrituraPermitida } from "@/lib/sap/escritura.ts";
 import { consolidarPorPasillo } from "@/lib/picking-traslados/consolidar";
-import { leerPicking, leerUbicaciones } from "@/lib/picking-traslados/datos";
+import { entregaDePicking, leerPicking, leerUbicaciones } from "@/lib/picking-traslados/datos";
 import { RUTA_PICKING, TITULO_PICKING, type LineaPicking } from "@/lib/picking-traslados/types";
 
 export const metadata = { title: `Picking · ${TITULO_PICKING} | Logística Firplak` };
@@ -19,6 +20,7 @@ const OPERACION: Record<string, string> = {
   "picklist.crear": "Crear lista de picking",
   "picklist.efectuar": "Efectuar picking",
   "transferencia.crear": "Crear transferencia de stock",
+  "tasa.pruebas": "Cargar tasa del dólar (pruebas)",
 };
 const ESTADO_ESCRITURA = { ok: "Hecho en SAP", error: "SAP lo rechazó", pendiente: "Sin confirmar" } as const;
 
@@ -26,11 +28,13 @@ export default async function DetallePickingPage({ params }: { params: Promise<{
   const { id } = await params;
   const listaId = Number(id);
   if (!Number.isInteger(listaId) || listaId <= 0) notFound();
-  const [picking, ubicaciones, acceso] = await Promise.all([leerPicking(listaId), leerUbicaciones(), obtenerAcceso()]);
+  const [picking, ubicaciones, acceso, entregaId] = await Promise.all([leerPicking(listaId), leerUbicaciones(), obtenerAcceso(), entregaDePicking(listaId)]);
   if (!picking) notFound();
 
   const escritura = escrituraPermitida();
   const puedeSeparar = puede(acceso, "picking-traslados.separar") && escritura.permitida && escritura.compania === picking.compania;
+  const puedeEntregar = puede(acceso, "picking-traslados.entregar") && escritura.permitida && escritura.compania === picking.compania;
+  const puedeAnular = puedeSeparar && !entregaId && (picking.estado === "generada" || picking.estado === "separada");
 
   const lineas: LineaPicking[] = picking.lineasDetalle.map((l) => ({
     solicitudEntry: l.solicitudEntry, solicitudNum: l.solicitudNum, linea: l.linea, itemCode: l.itemCode, descripcion: l.descripcion,
@@ -70,6 +74,10 @@ export default async function DetallePickingPage({ params }: { params: Promise<{
         </div>
         <div className="billing-heading-actions">
           <Link className="billing-secondary-button" href={`${RUTA_PICKING}/picking`}><ArrowLeft size={16} aria-hidden="true" /> Pickings</Link>
+          {entregaId && <Link className="billing-secondary-button" href={`${RUTA_PICKING}/historial/${entregaId}`}><History size={16} aria-hidden="true" /> Ver entrega</Link>}
+          {!entregaId && picking.estado === "separada" && puedeEntregar && (
+            <Link className="billing-primary-button" href={`${RUTA_PICKING}/picking/${picking.id}/entrega`}><Signature size={16} aria-hidden="true" /> Registrar entrega</Link>
+          )}
         </div>
       </header>
 
@@ -106,6 +114,13 @@ export default async function DetallePickingPage({ params }: { params: Promise<{
           <TablaPicking grupos={grupos} separado={picking.estado === "generada" ? undefined : separado} />
         )}
       </section>
+
+      {puedeAnular && (
+        <section className="billing-panel pk-anular" aria-label="Anular picking">
+          <p className="pk-ayuda"><Info size={15} aria-hidden="true" /> Si este picking no se va a terminar, anúlalo para liberar las líneas de las solicitudes.</p>
+          <AnularPicking listaId={picking.id} sapLista={picking.sapPicklist} />
+        </section>
+      )}
 
       <section className="billing-panel" aria-labelledby="titulo-sap">
         <div className="billing-table-heading">

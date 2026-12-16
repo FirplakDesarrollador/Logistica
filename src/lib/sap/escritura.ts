@@ -108,7 +108,8 @@ function cantidadValida(cantidad: number, maximo: number, que: string) {
   if (cantidad > maximo + TOLERANCIA) throw new ErrorValidacion(`La cantidad de ${que} (${cantidad}) supera lo pendiente en SAP (${maximo}).`);
 }
 
-const hoySap = () => new Date().toISOString().slice(0, 10);
+// Fecha de hoy en Colombia, no en UTC: desde las 7 p. m. de Colombia, en UTC ya es el día siguiente.
+const hoySap = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const corto = (t: string, n: number) => t.trim().slice(0, n);
 
 // ===== Operación 1: crear la lista de picking (liberar para picking) =====
@@ -214,4 +215,37 @@ export async function crearTransferencia(datos: {
   if (r.status !== 201) throw errorDeRespuesta(r, "crear la transferencia de stock");
   const doc = r.cuerpo as TransferenciaSap;
   return { DocEntry: doc.DocEntry, DocNum: doc.DocNum };
+}
+
+// ===== Operación de apoyo SOLO para pruebas: tasa de cambio del día en la compañía de pruebas =====
+// Aprobada por el desarrollador (2026-12-16, opción 2): PruebasFirplak es una copia sin tasas nuevas y SAP no
+// crea transferencias sin la tasa del día. La tasa no se inventa: se lee la del mismo día en Firplak_SA
+// (solo lectura) y se copia a la compañía de pruebas. Nunca escribe en Firplak_SA.
+
+export const COMPANIA_PRODUCCION = "Firplak_SA";
+const MONEDA_TASA = "USD";
+
+type ResultadoTasa = { cargada: boolean; tasa: number; fecha: string };
+
+async function leerTasa(fecha: string, compania?: string): Promise<number | null> {
+  const r = await conSesion("POST", "SBOBobService_GetCurrencyRate", { cuerpo: { Currency: MONEDA_TASA, Date: fecha }, compania });
+  if (r.status === 200) return Number(r.cuerpo);
+  if (r.status === 400) return null; // SAP responde 400 cuando no hay tasa para esa fecha
+  throw errorDeRespuesta(r, "leer la tasa de cambio");
+}
+
+/** Si la compañía de pruebas no tiene la tasa del día, copia la de Firplak_SA. No hace nada en producción. */
+export async function asegurarTasaPruebas(fecha = hoySap()): Promise<ResultadoTasa | null> {
+  const compania = exigirEscrituraPermitida();
+  if (compania === COMPANIA_PRODUCCION) return null; // en producción la tasa la carga Contabilidad
+  const actual = await leerTasa(fecha);
+  if (actual !== null) return { cargada: false, tasa: actual, fecha };
+
+  const real = await leerTasa(fecha, COMPANIA_PRODUCCION);
+  if (real === null || !Number.isFinite(real) || real <= 0) {
+    throw new ErrorValidacion(`Firplak_SA tampoco tiene la tasa del dólar del ${fecha}; no hay una tasa real para copiar a ${compania}.`);
+  }
+  const r = await conSesion("POST", "SBOBobService_SetCurrencyRate", { cuerpo: { Currency: MONEDA_TASA, Rate: String(real), RateDate: fecha } });
+  if (r.status !== 204 && r.status !== 200) throw errorDeRespuesta(r, "cargar la tasa de cambio en la compañía de pruebas");
+  return { cargada: true, tasa: real, fecha };
 }

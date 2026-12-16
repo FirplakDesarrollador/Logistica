@@ -2,11 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth/session";
-import { SIN_PERMISO_MENSAJE, tienePermiso } from "@/lib/auth/acceso";
 import { createServiceClient, type Db } from "@/lib/supabase/servicio";
-import { ErrorSap } from "@/lib/sap/service-layer.ts";
-import { crearListaPicking, efectuarPicking, ErrorValidacion, escrituraPermitida, leerListaPicking, leerSolicitud, type ListaPickingSap } from "@/lib/sap/escritura.ts";
+import { crearListaPicking, efectuarPicking, escrituraPermitida, leerListaPicking, leerSolicitud, type ListaPickingSap } from "@/lib/sap/escritura.ts";
+import { cerrarEscritura, ERROR_BASE, error, MAX_SOLICITUDES, registrarEscritura, sapRespondio, textoError, UUID, validar, type EstadoAccion } from "@/lib/picking-traslados/servidor";
 import { aLineasPicking, redondear, repartirSeparado } from "@/lib/picking-traslados/consolidar";
 import { leerCatalogo, leerUbicaciones } from "@/lib/picking-traslados/datos";
 import { buscarListaPorMarca, olvidarSolicitudes } from "@/lib/picking-traslados/sap";
@@ -17,50 +15,7 @@ import { marcaListaSap, RUTA_PICKING, type LineaSolicitud } from "@/lib/picking-
 // en Supabase → escritura en SAP → resultado. Si SAP no responde, la escritura queda pendiente y se verifica
 // en SAP antes de repetirla, para no duplicar documentos.
 
-export type EstadoAccion = { estado: "inicial" | "error" | "ok"; mensaje: string };
-
-const MODULO = "picking-traslados";
-const SESION_VENCIDA: EstadoAccion = { estado: "error", mensaje: "Tu sesión expiró. Vuelve a ingresar e intenta de nuevo." };
-const ERROR_BASE = "No pudimos guardar el picking. Intenta de nuevo; si el problema sigue, avisa al administrador de la plataforma.";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_SOLICITUDES = 40;
-
-const error = (mensaje: string): EstadoAccion => ({ estado: "error", mensaje });
-
-/** Rechazo seguro (SAP respondió con error o la validación previa lo impidió): no se creó nada en SAP.
- *  Si no, no sabemos (tiempo agotado o red) y la escritura queda pendiente de verificar. */
-const sapRespondio = (e: unknown) => (e instanceof ErrorSap && e.status > 0) || e instanceof ErrorValidacion;
-const textoError = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 1900);
-
-async function validar(permiso: string): Promise<{ email: string; nombre: string } | EstadoAccion> {
-  const usuario = await getSessionUser();
-  if (!usuario) return SESION_VENCIDA;
-  if (!(await tienePermiso(permiso))) return error(SIN_PERMISO_MENSAJE);
-  const candado = escrituraPermitida();
-  if (!candado.permitida) return error(candado.motivo ?? "Las escrituras en SAP no están habilitadas.");
-  return { email: usuario.email, nombre: usuario.name };
-}
-
-async function registrarEscritura(db: Db, datos: { operacion: string; clave: string; compania: string; referencia: object; email: string }) {
-  const { data: previa } = await db.from("sap_escrituras").select("id, intentos").eq("clave", datos.clave).maybeSingle();
-  if (previa) {
-    await db.from("sap_escrituras").update({ estado: "pendiente", error: null, intentos: previa.intentos + 1, solicitado_por: datos.email, terminado_el: null }).eq("id", previa.id);
-    return previa.id as number;
-  }
-  const { data, error: e } = await db.from("sap_escrituras").insert({
-    modulo: MODULO, operacion: datos.operacion, compania: datos.compania, clave: datos.clave, referencia: datos.referencia, solicitado_por: datos.email,
-  }).select("id").single();
-  if (e) throw new Error(`No se pudo registrar la escritura: ${e.message}`);
-  return data.id as number;
-}
-
-async function cerrarEscritura(db: Db, id: number, r: { ok: true; docEntry: number; docNum?: number | null } | { ok: false; error: string; pendiente?: boolean }) {
-  await db.from("sap_escrituras").update(
-    r.ok
-      ? { estado: "ok", sap_doc_entry: r.docEntry, sap_doc_num: r.docNum ?? null, error: null, terminado_el: new Date().toISOString() }
-      : { estado: r.pendiente ? "pendiente" : "error", error: r.error, terminado_el: r.pendiente ? null : new Date().toISOString() },
-  ).eq("id", id);
-}
+export type { EstadoAccion } from "@/lib/picking-traslados/servidor";
 
 /** Guarda en cada línea de la app el LineNumber de la lista de SAP (por solicitud y línea). */
 async function enlazarLista(db: Db, listaId: number, sap: ListaPickingSap) {
@@ -255,3 +210,33 @@ export async function confirmarSeparado(_previo: EstadoAccion, formData: FormDat
   return { estado: "ok", mensaje: `Picking confirmado y efectuado en SAP (lista ${lista.sap_picklist_entry}). Sigue la entrega con firma.` };
 }
 
+
+// ===== Anular un picking (solo en la app) =====
+// Libera las líneas de las solicitudes para otro picking. No toca SAP: cerrar la lista de picking en SAP
+// sería otra escritura no aprobada; si la lista existe en SAP, se cierra a mano allá (el mensaje lo indica).
+
+export async function anularPicking(_previo: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const v = await validar("picking-traslados.separar");
+  if ("estado" in v) return v;
+  const listaId = Number(formData.get("lista"));
+  const motivo = String(formData.get("motivo") ?? "").replace(/\s+/g, " ").trim();
+  if (!Number.isInteger(listaId)) return error("No se identificó el picking.");
+  if (motivo.length < 3) return error("Escribe el motivo de la anulación (mínimo 3 caracteres).");
+  if (motivo.length > 500) return error("El motivo admite máximo 500 caracteres.");
+  const db = createServiceClient();
+  const { data: lista } = await db.from("picking_listas").select("id, estado, sap_picklist_entry").eq("id", listaId).maybeSingle();
+  if (!lista) return error("El picking no existe.");
+  if (lista.estado === "entregada" || lista.estado === "anulada") return error("Este picking ya no se puede anular.");
+  const { data: entrega } = await db.from("picking_entregas").select("id").eq("lista_id", listaId).maybeSingle();
+  if (entrega) return error("Este picking ya tiene una entrega firmada; no se puede anular.");
+  const { error: e } = await db.from("picking_listas").update({ estado: "anulada", anulado_por: v.email, anulado_el: new Date().toISOString(), motivo_anulacion: motivo }).eq("id", listaId);
+  if (e) return error(ERROR_BASE);
+  olvidarSolicitudes();
+  revalidatePath(RUTA_PICKING, "layout");
+  return {
+    estado: "ok",
+    mensaje: lista.sap_picklist_entry
+      ? `Picking anulado en la app. La lista ${lista.sap_picklist_entry} sigue abierta en SAP: ciérrala allá para liberar lo reservado.`
+      : "Picking anulado.",
+  };
+}

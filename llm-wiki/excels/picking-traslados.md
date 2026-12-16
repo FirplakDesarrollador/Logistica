@@ -105,6 +105,7 @@ Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo
 | Liberar para lista de picking | Al generar el picking de las solicitudes elegidas | Crear lista de picking (`PickLists`) con las líneas de las solicitudes de traslado |
 | Efectuar picking completo | Al confirmar las cantidades separadas (y la revisión del líder) | Actualizar las cantidades recogidas de la lista de picking |
 | Crear transferencia de stock | Al firmar quien recibe | Crear la transferencia (`StockTransfers`) basada en la solicitud, con las cantidades entregadas |
+| (solo en pruebas) | Antes de transferir, si PruebasFirplak no tiene la tasa del día | Copiar la tasa USD del día de Firplak_SA (solo lectura allá) a PruebasFirplak con `SBOBobService_SetCurrencyRate`. Aprobada por el desarrollador el 2026-12-16 («usa la 2»). Nunca corre si la compañía es Firplak_SA. Queda en `sap_escrituras` como `tasa.pruebas` |
 
 Cada una la dispara una persona con permiso, se prueba primero en la compañía de pruebas de SAP, no se duplica en reintentos y queda en un historial.
 
@@ -118,6 +119,8 @@ Cada una la dispara una persona con permiso, se prueba primero en la compañía 
 4. **Sin PDF ni acta** (decisión del desarrollador, 2026-12-16). Se guarda solo un registro del traslado: fecha y hora, solicitud(es) de SAP, bodega de origen y destino, artículos y cantidades entregadas, alertas u observaciones, quién entrega (sesión) y quién recibe.
 5. La firma se guarda **solo como PNG cifrado** (AES-256-GCM en el servidor, clave en la variable `FIRMAS_CLAVE`; nunca en texto claro en la base). Al consultar, el servidor la descifra y la app la muestra como imagen.
 6. **Historial**: listado de los traslados con sus detalles y la firma como imagen. Si se reintenta tras un error no se duplica. Con la firma, la app crea la transferencia de stock en SAP.
+
+**Regla de planta** (desarrollador, 2026-12-16): quien recibe debe ser de la planta del almacén de destino. Si no lo es, la app muestra «{nombre} es de {planta} y la mercancía va a {almacén} ({plantas}). No puede recibirla.» y no deja firmar. La planta sale de `talento_humano.empleados`; la relación almacén → plantas está en `logistica.picking_almacen_plantas` y se edita en «Pasillos y almacenes». La búsqueda de quién recibe ya filtra a esas plantas, y el servidor lo vuelve a comprobar. Un almacén sin plantas asignadas no se puede entregar. **Propuesta inicial, por confirmar:** MP-03 Fibra de vidrio, MP-04 Muebles, MP-06 Moldes, MP-07 Servicios, MP-09 I+D+I, MP-10 Marmol sintetico, MP-11 y MP-12 Cefi (por el nombre del almacén). Sin asignar todavía: MP-01, MP-02, MP-05, MP-08, PT-*, CT-*, CN-*, CO-01.
 
 **Quién recibe:** se elige de `talento_humano.empleados`, **solo activos** (desarrollador, 2026-12-16). Hoy: 340 activos de 1.029 (empresas Firplak, Jiro, Saitemp y Vinculamos; 28 plantas). Se muestran nombre, cargo, área y planta. La tabla la mantiene otra app y solo el rol `postgres` tiene acceso: **no se modifica nada en `talento_humano`**. La app la lee con una función `security definer` en el schema `logistica` que devuelve solo esas columnas de los activos y exige permiso del módulo (se crea en la fase 3, en una migración). No tiene correo, así que la identidad de quien recibe es la persona elegida más su firma; quien entrega queda con su sesión @firplak.com.
 
@@ -187,17 +190,23 @@ Migración `supabase/migrations/20261216_logistica_picking_traslados.sql`, aplic
 - **Carga inicial** (`node scripts/cargar-supabase.mjs picking-traslados`, solo inserta artículos nuevos): 2.362 artículos. Son los 2.338 de TOTAL MP más 24 MP pesadas de Hoja1 que no estaban en TOTAL MP; esas 24 quedan sin pasillo, así que salen con alerta. Las MP pesadas son 147; `MP PESADA` y Hoja1 son la misma lista.
 - Dato para revisar con Logística: de los 146 artículos con pasillo `PESADO`, solo 78 están en la lista de MP pesadas; además hay 45 artículos de la zona `T` que sí están en esa lista.
 
-## 4. Pantallas (en construcción, 2026-12-16)
+## 4. Pantallas (listas para revisión, 2026-12-16)
 
 | Ruta | Qué hace | Permiso | Escribe en SAP |
 |---|---|---|---|
 | `/picking-traslados` | Solicitudes abiertas de SAP (todas las bodegas), con filtros, alertas de ubicación y picking activo; se eligen para revisar | consultar (elegir: separar) | No |
 | `/picking-traslados/picking/nuevo?sol=…` | Revisión: hoja de picking por pasillo, un renglón por artículo (como la hoja PICKING), con pesados y alertas | separar | Botón «Generar picking» → `POST PickLists` |
 | `/picking-traslados/picking` | Lista de pickings de la compañía actual | consultar | No |
-| `/picking-traslados/picking/[id]` | Detalle: cantidades separadas por artículo, historial de escrituras en SAP, «Verificar en SAP» si una respuesta se perdió | consultar (confirmar: separar) | «Confirmar lo separado» → `PATCH PickLists` |
+| `/picking-traslados/picking/[id]` | Detalle: cantidades separadas por artículo, historial de escrituras en SAP, «Verificar en SAP» si una respuesta se perdió, «Anular picking» con motivo | consultar (confirmar y anular: separar) | «Confirmar lo separado» → `PATCH PickLists` |
+| `/picking-traslados/picking/[id]/entrega` | Entrega: quién recibe (activos de las plantas del destino), cantidades entregadas por artículo (por defecto lo separado), observaciones y firma en pantalla | entregar | «Registrar entrega» → `POST StockTransfers`, una por solicitud |
+| `/picking-traslados/historial` | Lista de entregas con quién recibió, quién entregó y las transferencias de SAP | consultar | No |
+| `/picking-traslados/historial/[id]` | Detalle de la entrega: datos, firma descifrada, líneas y transferencias; «Reintentar transferencias» si alguna falló | consultar (reintentar: entregar) | Reintento → `POST StockTransfers` (busca antes por la marca) |
+| `/picking-traslados/pasillos` | Catálogo de artículos (pasillo y MP pesada) con historial de cambios, códigos de pasillo y quién puede recibir en cada almacén | consultar (editar: pasillos) | No |
 
 - Código: `src/lib/picking-traslados/` (tipos, lectura de SAP con caché de 60 s, consolidación) y `src/app/picking-traslados/acciones.ts` (acciones con permiso, candado, datos frescos de SAP, registro `pendiente` y resultado en `sap_escrituras`).
 - **Reparto de lo separado:** se escribe por artículo (como en el Excel) y la app lo reparte entre sus líneas de solicitud, primero la más antigua, sin pasar lo pendiente de cada una. No se permite separar más de lo solicitado.
 - **Si SAP no responde al crear la lista**, el picking queda «sin confirmar en SAP». «Verificar en SAP» busca la lista por la marca `App Logística · picking N` en `Remarks`; si la encuentra la enlaza y, si no, la crea.
 - Una línea de solicitud que ya está en un picking activo de la app no se puede volver a elegir.
-- Pendiente: entrega con firma (crea la transferencia), historial, pasillos y la revisión del líder (por definir si es un paso aparte).
+- **Entrega:** una sola por picking. Se pueden entregar menos unidades de las separadas; lo que falte sigue pendiente en la solicitud de SAP. La firma se cifra antes de guardarse. Si una transferencia falla, la entrega queda guardada y se reintenta desde el historial; el reintento busca primero en SAP la marca `App Logística · entrega N.` en `Comments` para no duplicar.
+- **Anular** solo cambia el picking en la app (estado `anulada`, con motivo) y libera sus líneas. No cierra la lista en SAP: hay que cerrarla allá. Cerrarla desde la app sería una operación nueva (`PickListsService_Close`) que necesita aprobación.
+- Pendiente de definir: si la revisión del líder es un paso aparte (hoy no lo es).

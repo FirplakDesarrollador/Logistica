@@ -143,3 +143,119 @@ export async function leerPicking(id: number): Promise<DetallePicking | null> {
       .map((e) => ({ operacion: e.operacion, estado: e.estado, sapDocEntry: e.sap_doc_entry, sapDocNum: e.sap_doc_num, error: e.error, solicitadoPor: e.solicitado_por, creadoEl: e.creado_el, terminadoEl: e.terminado_el })),
   };
 }
+
+/** Almacén de destino → plantas cuyas personas pueden recibir (regla del desarrollador, 2026-12-16). */
+export async function leerAlmacenPlantas(): Promise<Map<string, string[]>> {
+  const filas = await leerTabla<{ almacen: string; planta: string }>("picking_almacen_plantas", "almacen, planta", "almacen");
+  const m = new Map<string, string[]>();
+  for (const f of filas) m.set(f.almacen, [...(m.get(f.almacen) ?? []), f.planta]);
+  return m;
+}
+
+export async function leerPlantas(): Promise<{ planta: string; activos: number }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("picking_plantas");
+  if (error) throw new Error(`No se pudieron leer las plantas: ${error.message}`);
+  return ((data ?? []) as { planta: string; activos: number }[]).map((p) => ({ planta: p.planta, activos: Number(p.activos) }));
+}
+
+export type TransferenciaEntrega = { solicitud: number; estado: "pendiente" | "ok" | "error"; docNum: number | null; error: string | null };
+
+export type EntregaResumen = {
+  id: number;
+  listaId: number;
+  compania: string;
+  creadoEl: string;
+  entregaEmail: string;
+  recibeNombre: string;
+  recibeCargo: string | null;
+  recibeArea: string | null;
+  recibePlanta: string | null;
+  observaciones: string | null;
+  solicitudes: number[];
+  almacenes: string[];
+  articulos: number;
+  transferencias: TransferenciaEntrega[];
+};
+
+type FilaEntrega = {
+  id: number; lista_id: number; creado_el: string; entrega_email: string; recibe_nombre: string; recibe_cargo: string | null;
+  recibe_area: string | null; recibe_planta: string | null; observaciones: string | null;
+  picking_listas: { compania: string; picking_lineas: { solicitud_num: number; desde_almacen: string; hacia_almacen: string; item_code: string; cantidad_entregada: number | null }[] };
+};
+
+type FilaEscrituraEntrega = { estado: TransferenciaEntrega["estado"]; sap_doc_num: number | null; error: string | null; referencia: { entrega?: number; solicitud_num?: number } };
+
+function aEntrega(f: FilaEntrega, escrituras: FilaEscrituraEntrega[]): EntregaResumen {
+  const lineas = f.picking_listas.picking_lineas.filter((l) => Number(l.cantidad_entregada ?? 0) > 0);
+  return {
+    id: f.id, listaId: f.lista_id, compania: f.picking_listas.compania, creadoEl: f.creado_el, entregaEmail: f.entrega_email,
+    recibeNombre: f.recibe_nombre, recibeCargo: f.recibe_cargo, recibeArea: f.recibe_area, recibePlanta: f.recibe_planta, observaciones: f.observaciones,
+    solicitudes: [...new Set(lineas.map((l) => l.solicitud_num))].sort((a, b) => a - b),
+    almacenes: [...new Set(lineas.map((l) => `${l.desde_almacen} → ${l.hacia_almacen}`))].sort(),
+    articulos: new Set(lineas.map((l) => l.item_code)).size,
+    transferencias: escrituras.filter((e) => e.referencia?.entrega === f.id)
+      .map((e) => ({ solicitud: Number(e.referencia.solicitud_num), estado: e.estado, docNum: e.sap_doc_num, error: e.error }))
+      .sort((a, b) => a.solicitud - b.solicitud),
+  };
+}
+
+const COLUMNAS_ENTREGA = "id, lista_id, creado_el, entrega_email, recibe_nombre, recibe_cargo, recibe_area, recibe_planta, observaciones, picking_listas!inner(compania, picking_lineas(solicitud_num, desde_almacen, hacia_almacen, item_code, cantidad_entregada))";
+
+async function escriturasDeEntregas(ids: number[]): Promise<FilaEscrituraEntrega[]> {
+  if (!ids.length) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("sap_escrituras").select("estado, sap_doc_num, error, referencia")
+    .eq("modulo", "picking-traslados").eq("operacion", "transferencia.crear")
+    .in("referencia->>entrega", ids.map(String));
+  if (error) throw new Error(`No se pudieron leer las transferencias: ${error.message}`);
+  return (data ?? []) as FilaEscrituraEntrega[];
+}
+
+/** Historial de entregas de la compañía actual, las más recientes primero. */
+export async function listarEntregas(compania: string, limite = 300): Promise<EntregaResumen[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("picking_entregas").select(COLUMNAS_ENTREGA)
+    .eq("picking_listas.compania", compania).order("id", { ascending: false }).limit(limite);
+  if (error) throw new Error(`No se pudieron leer las entregas: ${error.message}`);
+  const filas = (data ?? []) as unknown as FilaEntrega[];
+  const escrituras = await escriturasDeEntregas(filas.map((f) => f.id));
+  return filas.map((f) => aEntrega(f, escrituras));
+}
+
+export type DetalleEntrega = EntregaResumen & { firmaCifrada: string; lineas: LineaGuardada[] };
+
+export async function leerEntrega(id: number): Promise<DetalleEntrega | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("picking_entregas").select(`${COLUMNAS_ENTREGA}, firma_cifrada`).eq("id", id).maybeSingle();
+  if (error) throw new Error(`No se pudo leer la entrega: ${error.message}`);
+  if (!data) return null;
+  const f = data as unknown as FilaEntrega & { firma_cifrada: string };
+  const [escrituras, picking] = await Promise.all([escriturasDeEntregas([id]), leerPicking(f.lista_id)]);
+  return { ...aEntrega(f, escrituras), firmaCifrada: f.firma_cifrada, lineas: picking?.lineasDetalle ?? [] };
+}
+
+/** Id de la entrega de un picking (hay una por picking), o null. */
+export async function entregaDePicking(listaId: number): Promise<number | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("picking_entregas").select("id").eq("lista_id", listaId).maybeSingle();
+  return (data?.id as number | undefined) ?? null;
+}
+
+export type CambioCatalogo = { id: number; itemCode: string; accion: "crear" | "editar" | "eliminar"; antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; hechoPor: string; hechoEl: string };
+
+/** Últimos cambios del catálogo hechos desde la app (la carga inicial quedó como «sql»). */
+export async function ultimosCambiosCatalogo(limite = 30): Promise<CambioCatalogo[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("picking_articulos_cambios").select("id, item_code, accion, antes, despues, hecho_por, hecho_el")
+    .neq("hecho_por", "sql").order("id", { ascending: false }).limit(limite);
+  if (error) throw new Error(`No se pudo leer el historial del catálogo: ${error.message}`);
+  return ((data ?? []) as { id: number; item_code: string; accion: CambioCatalogo["accion"]; antes: CambioCatalogo["antes"]; despues: CambioCatalogo["despues"]; hecho_por: string; hecho_el: string }[])
+    .map((c) => ({ id: c.id, itemCode: c.item_code, accion: c.accion, antes: c.antes, despues: c.despues, hechoPor: c.hecho_por, hechoEl: c.hecho_el }));
+}
+
+export async function leerCatalogoCompleto(): Promise<{ itemCode: string; descripcion: string | null; pasillo: string | null; pesado: boolean; actualizadoPor: string; actualizadoEl: string }[]> {
+  const filas = await leerTabla<{ item_code: string; descripcion: string | null; pasillo: string | null; pesado: boolean; actualizado_por: string; actualizado_el: string }>(
+    "picking_articulos", "item_code, descripcion, pasillo, pesado, actualizado_por, actualizado_el", "item_code");
+  return filas.map((f) => ({ itemCode: f.item_code, descripcion: f.descripcion, pasillo: f.pasillo, pesado: f.pesado, actualizadoPor: f.actualizado_por, actualizadoEl: f.actualizado_el }));
+}

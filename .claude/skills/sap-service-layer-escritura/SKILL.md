@@ -1,6 +1,6 @@
 ---
 name: sap-service-layer-escritura
-description: Escribe en SAP Business One (Firplak_SA) por Service Layer desde la app de Logística, solo para operaciones aprobadas por el desarrollador (hoy: lista de picking, picking efectuado y transferencia de stock de picking-traslados). Úsala junto con sap-service-layer-lectura cuando un módulo deba crear o actualizar documentos en SAP.
+description: Escribe en SAP Business One (Firplak_SA) por Service Layer desde la app de Logística, solo para operaciones aprobadas por el desarrollador (hoy: lista de picking, picking efectuado y transferencia de stock de picking-traslados; en pruebas, copiar la tasa USD del día a PruebasFirplak). Úsala junto con sap-service-layer-lectura cuando un módulo deba crear o actualizar documentos en SAP.
 ---
 
 # Escribir en SAP por Service Layer

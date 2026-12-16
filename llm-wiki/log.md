@@ -326,3 +326,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] decision | picking-traslados: todo en PruebasFirplak hasta confirmar el proceso
 
 - Local y Vercel apuntan a PruebasFirplak (lectura y escritura). Aviso de entorno de pruebas en todas las pantallas del módulo. El paso a Firplak_SA es cambiar `SAP_COMPANY_DB` y `SAP_ESCRITURA_COMPANIA` cuando el desarrollador lo confirme.
+
+## [2026-12-16] feature | picking-traslados: entrega con firma, historial y pasillos
+
+- Pantallas nuevas: entrega con firma en pantalla (crea en SAP una transferencia por solicitud), historial de entregas con la firma descifrada y reintento, pasillos y almacenes (catálogo editable y plantas por almacén), anulación de picking con motivo.
+- Regla de planta: quien recibe debe ser de una planta asignada al almacén de destino (`picking_almacen_plantas`). Asignación inicial propuesta por nombre del almacén, pendiente de confirmar.
+- En PruebasFirplak, la app copia la tasa USD del día desde Firplak_SA antes de transferir (`tasa.pruebas`, aprobada por el desarrollador).

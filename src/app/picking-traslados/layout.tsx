@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ClipboardList, FlaskConical, PackageSearch } from "lucide-react";
+import { ClipboardList, FlaskConical, History, MapPinned, PackageSearch } from "lucide-react";
 import ModuloShell, { type ItemModulo } from "@/components/ModuloShell";
 import { companiaSap } from "@/lib/sap/service-layer.ts";
 import { RUTA_PICKING, TITULO_PICKING } from "@/lib/picking-traslados/types";
@@ -9,6 +9,8 @@ const COMPANIA_PRODUCCION = "Firplak_SA";
 const items: ItemModulo[] = [
   { href: RUTA_PICKING, label: "Solicitudes de traslado", icon: <PackageSearch size={17} aria-hidden="true" /> },
   { href: `${RUTA_PICKING}/picking`, label: "Pickings", icon: <ClipboardList size={17} aria-hidden="true" /> },
+  { href: `${RUTA_PICKING}/historial`, label: "Historial de traslados", icon: <History size={17} aria-hidden="true" /> },
+  { href: `${RUTA_PICKING}/pasillos`, label: "Pasillos y almacenes", icon: <MapPinned size={17} aria-hidden="true" /> },
 ];
 
 // Mientras el proceso se valida, el módulo trabaja contra la compañía de pruebas de SAP (PruebasFirplak).

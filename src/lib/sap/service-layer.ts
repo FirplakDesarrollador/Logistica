@@ -179,15 +179,17 @@ function errorDeRespuesta(r: Respuesta, accion: string): ErrorSap {
   return new ErrorSap(`SAP respondió ${r.status} al ${accion}${texto ? `: ${texto}` : "."}`, r.status, codigo);
 }
 
-// ===== Sesión =====
+// ===== Sesión (una por compañía) =====
+// Normalmente solo se usa la compañía de SAP_COMPANY_DB. La única excepción es leer la tasa de cambio de
+// Firplak_SA para copiarla a la compañía de pruebas (ver escritura.ts, asegurarTasaPruebas).
 type Sesion = { cookie: string; vence: number };
-let sesion: Sesion | null = null;
-let iniciando: Promise<Sesion> | null = null;
+const sesiones = new Map<string, Sesion>();
+const iniciando = new Map<string, Promise<Sesion>>();
 
-async function iniciarSesion(): Promise<Sesion> {
+async function iniciarSesion(compania: string): Promise<Sesion> {
   const c = leerConfig();
   const r = await peticion("POST", "Login", {
-    cuerpo: { CompanyDB: c.companyDb, UserName: c.usuario, Password: c.clave },
+    cuerpo: { CompanyDB: compania, UserName: c.usuario, Password: c.clave },
   });
   if (r.status !== 200) throw errorDeRespuesta(r, "iniciar sesión");
   const galletas = r.cookies
@@ -200,29 +202,34 @@ async function iniciarSesion(): Promise<Sesion> {
   return { cookie: galletas.join("; "), vence: Date.now() + Math.max(1, minutos - 5) * 60_000 };
 }
 
-async function obtenerSesion(forzar = false): Promise<Sesion> {
-  if (!forzar && sesion && Date.now() < sesion.vence) return sesion;
-  iniciando ??= iniciarSesion().finally(() => {
-    iniciando = null;
-  });
-  sesion = await iniciando;
-  return sesion;
+async function obtenerSesion(compania: string, forzar = false): Promise<Sesion> {
+  const actual = sesiones.get(compania);
+  if (!forzar && actual && Date.now() < actual.vence) return actual;
+  let promesa = iniciando.get(compania);
+  if (!promesa) {
+    promesa = iniciarSesion(compania).finally(() => iniciando.delete(compania));
+    iniciando.set(compania, promesa);
+  }
+  const nueva = await promesa;
+  sesiones.set(compania, nueva);
+  return nueva;
 }
 
 /** Ejecuta una petición con la sesión; ante 401 inicia sesión de nuevo una sola vez. Uso interno del módulo sap. */
 export async function conSesion(
   metodo: "GET" | "POST" | "PATCH",
   ruta: string,
-  opciones: { cuerpo?: unknown; encabezados?: Record<string, string> } = {},
+  opciones: { cuerpo?: unknown; encabezados?: Record<string, string>; compania?: string } = {},
 ): Promise<Respuesta> {
-  let s = await obtenerSesion();
+  const compania = opciones.compania ?? leerConfig().companyDb;
+  let s = await obtenerSesion(compania);
   let r = await peticion(metodo, ruta, { ...opciones, cookie: s.cookie });
   if (r.status === 401) {
-    s = await obtenerSesion(true);
+    s = await obtenerSesion(compania, true);
     r = await peticion(metodo, ruta, { ...opciones, cookie: s.cookie });
   }
   if (r.status >= 200 && r.status < 300) {
-    sesion = { ...s, vence: Math.max(s.vence, Date.now() + 20 * 60_000) };
+    sesiones.set(compania, { ...s, vence: Math.max(s.vence, Date.now() + 20 * 60_000) });
   }
   return r;
 }
@@ -260,10 +267,9 @@ export async function slContar(entidad: string, filtro?: string): Promise<number
 
 /** Cierra la sesión (para scripts). En la app la sesión se reutiliza. */
 export async function slCerrarSesion(): Promise<void> {
-  if (!sesion) return;
-  const s = sesion;
-  sesion = null;
-  await peticion("POST", "Logout", { cookie: s.cookie }).catch(() => undefined);
+  const abiertas = [...sesiones.values()];
+  sesiones.clear();
+  for (const s of abiertas) await peticion("POST", "Logout", { cookie: s.cookie }).catch(() => undefined);
   agente?.destroy();
   agente = null;
 }

@@ -69,3 +69,25 @@ export async function buscarListaPorMarca(marca: string, desde: string): Promise
   );
   return r.value.find((p) => (p.Remarks ?? "").trim() === marca)?.Absoluteentry ?? null;
 }
+
+/** Busca una transferencia creada por la app para una entrega y solicitud (por el comentario), desde una fecha. */
+export async function buscarTransferenciaPorMarca(marca: string, solicitudNum: number, desde: string): Promise<{ DocEntry: number; DocNum: number } | null> {
+  const r = await slGet<{ value: { DocEntry: number; DocNum: number; Comments: string | null }[] }>(
+    `StockTransfers?$select=DocEntry,DocNum,Comments&$filter=DocDate ge '${desde}'&$orderby=DocEntry desc&$top=500`,
+  );
+  const t = r.value.find((d) => (d.Comments ?? "").includes(marca) && (d.Comments ?? "").includes(`Solicitud de traslado ${solicitudNum}.`));
+  return t ? { DocEntry: t.DocEntry, DocNum: t.DocNum } : null;
+}
+
+let almacenes: { compania: string; hasta: number; promesa: Promise<{ codigo: string; nombre: string; activo: boolean }[]> } | null = null;
+
+/** Almacenes de SAP (código y nombre); cambian poco, se guardan 10 minutos. */
+export function almacenesSap(): Promise<{ codigo: string; nombre: string; activo: boolean }[]> {
+  const compania = companiaSap();
+  if (almacenes && almacenes.compania === compania && almacenes.hasta > Date.now()) return almacenes.promesa;
+  const promesa = slGetTodo<{ WarehouseCode: string; WarehouseName: string; Inactive: string }>("Warehouses?$select=WarehouseCode,WarehouseName,Inactive")
+    .then((f) => f.map((w) => ({ codigo: w.WarehouseCode, nombre: w.WarehouseName, activo: w.Inactive !== "tYES" })).sort((a, b) => a.codigo.localeCompare(b.codigo)));
+  almacenes = { compania, hasta: Date.now() + 10 * 60_000, promesa };
+  promesa.catch(() => { if (almacenes?.promesa === promesa) almacenes = null; });
+  return promesa;
+}
