@@ -332,3 +332,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Pantallas nuevas: entrega con firma en pantalla (crea en SAP una transferencia por solicitud), historial de entregas con la firma descifrada y reintento, pasillos y almacenes (catálogo editable y plantas por almacén), anulación de picking con motivo.
 - Regla de planta: quien recibe debe ser de una planta asignada al almacén de destino (`picking_almacen_plantas`). Asignación inicial propuesta por nombre del almacén, pendiente de confirmar.
 - En PruebasFirplak, la app copia la tasa USD del día desde Firplak_SA antes de transferir (`tasa.pruebas`, aprobada por el desarrollador).
+
+## [2026-12-16] sap | PruebasFirplak: periodo 2026-12 desbloqueado
+
+- Aprobado por el desarrollador. El agente cambió el periodo contable 2026-12 de PruebasFirplak de `ltLocked` a `ltUnlocked` (`CompanyService_UpdateFinancePeriod`) para poder crear transferencias de prueba con fecha de hoy. Firplak_SA no se tocó.
