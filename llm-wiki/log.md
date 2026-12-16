@@ -294,3 +294,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Sin PDF ni actas: historial en listado con los detalles del traslado y la firma; la firma se guarda solo como PNG cifrado (AES-256-GCM, clave `FIRMAS_CLAVE`) y se descifra en el servidor para mostrarla.
 - El desarrollador aprobó la propuesta del módulo (solicitudes, picking, entrega con firma, historial, pasillos). La app no escribe en SAP.
+
+## [2026-12-16] decision | picking-traslados: la app escribe en SAP
+
+- Corrección del desarrollador: la app debe hacer los tres pasos manuales en SAP (lista de picking, picking efectuado, transferencia de stock) por Service Layer. Nueva skill `sap-service-layer-escritura`: operaciones cerradas, disparadas por una persona, probadas primero en la compañía de pruebas, idempotentes y con historial.

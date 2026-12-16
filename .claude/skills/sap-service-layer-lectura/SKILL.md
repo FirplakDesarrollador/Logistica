@@ -7,7 +7,7 @@ description: Lee datos de SAP Business One (base Firplak_SA) por Service Layer, 
 
 ## Reglas que no se rompen
 
-1. **Solo GET.** El cliente no expone POST/PATCH/PUT/DELETE contra entidades; los únicos POST permitidos son `/Login` y `/Logout`. Liberar picking, efectuar picking y crear transferencias **se hacen en SAP por el área**, no desde la app (regla del proyecto: no se actualiza SAP).
+1. **Solo GET.** El cliente no expone POST/PATCH/PUT/DELETE contra entidades; los únicos POST permitidos son `/Login` y `/Logout`. Las escrituras van por la skill [`sap-service-layer-escritura`](../sap-service-layer-escritura/SKILL.md), solo para operaciones aprobadas.
 2. **Credenciales solo en variables de entorno**, nunca en código, wiki, chat ni tarjetas: `SAP_BASE_URL`, `SAP_COMPANY_DB`, `SAP_USERNAME`, `SAP_PASSWORD` y `SAP_SL_CERT_SHA256` (huella del certificado). Las pone el desarrollador en `.env.local` y en Vercel. El agente no lee `.env.local`.
 3. **Solo en el servidor** (`import "server-only"`): Server Components, Server Actions o route handlers. Nunca desde el navegador.
 4. **Consultas mínimas:** siempre `$select` con los campos que se usan y `$filter`; nada de traer entidades completas. El objetivo de la decisión es bajar la carga sobre SAP.

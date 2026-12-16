@@ -23,7 +23,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 1. Lee [`llm-wiki/index.md`](llm-wiki/index.md) y abre solo las páginas relacionadas con la tarea.
 2. **Para migrar un Excel**, usa el agente [`migrador-excel`](.claude/agents/migrador-excel.md) y la skill [`migrar-excel`](.claude/skills/migrar-excel/SKILL.md). Lee siempre el [playbook](llm-wiki/playbook-migracion.md) y las [lecciones](llm-wiki/lecciones.md) antes de empezar.
-3. **Para leer SAP**, usa la skill [`sap-service-layer-lectura`](.claude/skills/sap-service-layer-lectura/SKILL.md): Service Layer, solo lectura. No se escriben consultas SQL nuevas contra SAP.
+3. **Para leer SAP**, usa la skill [`sap-service-layer-lectura`](.claude/skills/sap-service-layer-lectura/SKILL.md): Service Layer, solo lectura. No se escriben consultas SQL nuevas contra SAP. Para escribir en SAP (solo operaciones aprobadas en la ficha), [`sap-service-layer-escritura`](.claude/skills/sap-service-layer-escritura/SKILL.md).
 4. **Para cualquier pantalla**, aplica el agente [`disenador-firplak`](.claude/agents/disenador-firplak.md) y el [manual de identidad web](docs/manual-identidad-web.md).
 5. Comprueba el código real antes de afirmar que algo existe.
 

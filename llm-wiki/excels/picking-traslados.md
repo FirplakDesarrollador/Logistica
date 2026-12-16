@@ -96,7 +96,17 @@ Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo
 - **El pasillo solo existe en la hoja `TOTAL MP`** (no en SAP): la app necesita un catálogo de pasillos editable por Logística, cargado inicialmente desde `TOTAL MP`.
 - Artículo sin ubicación (`NC O NE`, código `P` o sin pasillo) dentro de una solicitud: se muestra **con alerta**, no se bloquea.
 - **Alcance: traslados entre todas las bodegas**, no solo MP-01 → MP-03.
-- Pasos que escriben en SAP (liberar lista de picking, efectuar picking, crear transferencia de stock): siguen en SAP; la app es de solo lectura salvo que la Dirección decida otra cosa.
+- **La app escribe en SAP** (desarrollador, 2026-12-16: «la gracia es quitar esos tres procesos y volverlos automáticos»). Skill `sap-service-layer-escritura`.
+
+### Escrituras en SAP (aprobadas por el desarrollador; cuerpos por confirmar contra ``)
+
+| Paso manual de hoy | En la app | Operación en Service Layer |
+|---|---|---|
+| Liberar para lista de picking | Al generar el picking de las solicitudes elegidas | Crear lista de picking (`PickLists`) con las líneas de las solicitudes de traslado |
+| Efectuar picking completo | Al confirmar las cantidades separadas (y la revisión del líder) | Actualizar las cantidades recogidas de la lista de picking |
+| Crear transferencia de stock | Al firmar quien recibe | Crear la transferencia (`StockTransfers`) basada en la solicitud, con las cantidades entregadas |
+
+Cada una la dispara una persona con permiso, se prueba primero en la compañía de pruebas de SAP, no se duplica en reintentos y queda en un historial.
 
 ### Entrega y firma (decisión del desarrollador, 2026-12-16)
 
@@ -107,7 +117,7 @@ Las variantes en minúscula (`mesa`, `fpk`, `papeleria`) se tratan como el mismo
 3. Validaciones antes de guardar: persona, solicitud y firma obligatorias; bloqueo contra doble toque.
 4. **Sin PDF ni acta** (decisión del desarrollador, 2026-12-16). Se guarda solo un registro del traslado: fecha y hora, solicitud(es) de SAP, bodega de origen y destino, artículos y cantidades entregadas, alertas u observaciones, quién entrega (sesión) y quién recibe.
 5. La firma se guarda **solo como PNG cifrado** (AES-256-GCM en el servidor, clave en la variable `FIRMAS_CLAVE`; nunca en texto claro en la base). Al consultar, el servidor la descifra y la app la muestra como imagen.
-6. **Historial**: listado de los traslados con sus detalles y la firma como imagen. Si se reintenta tras un error no se duplica. Con la entrega firmada, el auxiliar crea la transferencia de stock en SAP (la app no escribe en SAP).
+6. **Historial**: listado de los traslados con sus detalles y la firma como imagen. Si se reintenta tras un error no se duplica. Con la firma, la app crea la transferencia de stock en SAP.
 
 **Quién recibe:** se elige de `talento_humano.empleados`, **solo activos** (desarrollador, 2026-12-16). Hoy: 340 activos de 1.029 (empresas Firplak, Jiro, Saitemp y Vinculamos; 28 plantas). Se muestran nombre, cargo, área y planta. La tabla la mantiene otra app y solo el rol `postgres` tiene acceso: **no se modifica nada en `talento_humano`**. La app la lee con una función `security definer` en el schema `logistica` que devuelve solo esas columnas de los activos y exige permiso del módulo (se crea en la fase 3, en una migración). No tiene correo, así que la identidad de quien recibe es la persona elegida más su firma; quien entrega queda con su sesión @firplak.com.
 
