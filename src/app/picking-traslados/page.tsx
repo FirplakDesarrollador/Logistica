@@ -94,7 +94,7 @@ export default async function SolicitudesPage({ searchParams }: { searchParams: 
           <div className="billing-table-heading">
             <div>
               <h2 id="titulo-solicitudes">{formatNumber(filas.length)} de {formatNumber(solicitudes.length)} solicitudes</h2>
-              <p>Las más recientes primero. Marca las solicitudes y pulsa «Revisar picking»; todavía no se escribe nada en SAP.</p>
+              <p>Las más recientes primero. Toca el número para ver el detalle. Marca las solicitudes y pulsa «Revisar picking»; todavía no se escribe nada en SAP.</p>
             </div>
             {puedeSeparar && filas.length > 0 && (
               <button type="submit" className="billing-primary-button"><ClipboardList size={16} aria-hidden="true" /> Revisar picking</button>
@@ -125,7 +125,7 @@ export default async function SolicitudesPage({ searchParams }: { searchParams: 
                           <input type="checkbox" name="sol" value={s.entry} id={`sol-${s.entry}`} disabled={libres === 0} className="pk-check" aria-label={`Elegir la solicitud ${s.num}`} />
                         </td>
                       )}
-                      <td><label htmlFor={`sol-${s.entry}`} className="pk-numero">{s.num}</label></td>
+                      <td><Link href={`${RUTA_PICKING}/solicitud/${s.entry}`} className="pk-numero modulo-orden-link" aria-label={`Ver el detalle de la solicitud ${s.num}`}>{s.num}</Link></td>
                       <td>{formatDate(s.fecha)}</td>
                       <td className="pk-ruta">{s.desde} → {s.hacia}</td>
                       <td className="num">{formatNumber(libres)}{libres < s.lineas.length ? <small>de {formatNumber(s.lineas.length)}</small> : null}</td>

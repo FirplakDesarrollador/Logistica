@@ -195,6 +195,7 @@ Migración `supabase/migrations/20261216_logistica_picking_traslados.sql`, aplic
 | Ruta | Qué hace | Permiso | Escribe en SAP |
 |---|---|---|---|
 | `/picking-traslados` | Solicitudes abiertas de SAP (todas las bodegas), con filtros, alertas de ubicación y picking activo; se eligen para revisar | consultar (elegir: separar) | No |
+| `/picking-traslados/solicitud/[entry]` | Detalle de una solicitud abierta: datos, líneas abiertas con pendiente, pasillo, pesado, alerta y picking activo; acceso directo a «Revisar picking» | consultar | No |
 | `/picking-traslados/picking/nuevo?sol=…` | Revisión: hoja de picking por pasillo, un renglón por artículo (como la hoja PICKING), con pesados y alertas | separar | Botón «Generar picking» → `POST PickLists` |
 | `/picking-traslados/picking` | Lista de pickings de la compañía actual | consultar | No |
 | `/picking-traslados/picking/[id]` | Detalle: cantidades separadas por artículo, historial de escrituras en SAP, «Verificar en SAP» si una respuesta se perdió, «Anular picking» con motivo | consultar (confirmar y anular: separar) | «Confirmar lo separado» → `PATCH PickLists` |
