@@ -10,6 +10,9 @@ import { leerEntrega } from "@/lib/picking-traslados/datos";
 import { descifrarFirma, desdeBytea } from "@/lib/picking-traslados/firma";
 import { RUTA_PICKING, TITULO_PICKING } from "@/lib/picking-traslados/types";
 
+// Las acciones de esta página escriben en SAP; con conexiones lentas pueden tardar varios minutos.
+export const maxDuration = 300;
+
 export const metadata = { title: `Entrega · ${TITULO_PICKING} | Logística Firplak` };
 
 const ESTADO = { ok: "Creada", error: "SAP la rechazó", pendiente: "Sin confirmar" } as const;

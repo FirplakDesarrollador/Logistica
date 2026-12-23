@@ -14,6 +14,9 @@ import { consolidarPorPasillo } from "@/lib/picking-traslados/consolidar";
 import { entregaDePicking, leerPicking, leerUbicaciones } from "@/lib/picking-traslados/datos";
 import { RUTA_PICKING, TITULO_PICKING, type LineaPicking } from "@/lib/picking-traslados/types";
 
+// Las acciones de esta página escriben en SAP; con conexiones lentas pueden tardar varios minutos.
+export const maxDuration = 300;
+
 export const metadata = { title: `Picking · ${TITULO_PICKING} | Logística Firplak` };
 
 const OPERACION: Record<string, string> = {

@@ -15,6 +15,9 @@ import { leerCatalogo, leerUbicaciones, lineasEnPickingActivo } from "@/lib/pick
 import { solicitudesAbiertas } from "@/lib/picking-traslados/sap";
 import { RUTA_PICKING, TITULO_PICKING } from "@/lib/picking-traslados/types";
 
+// Las acciones de esta página escriben en SAP; con conexiones lentas pueden tardar varios minutos.
+export const maxDuration = 300;
+
 export const metadata = { title: `Revisar picking · ${TITULO_PICKING} | Logística Firplak` };
 
 const MAX = 40;

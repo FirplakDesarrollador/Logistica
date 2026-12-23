@@ -9,6 +9,9 @@ import { escrituraPermitida } from "@/lib/sap/escritura.ts";
 import { entregaDePicking, leerAlmacenPlantas, leerPicking } from "@/lib/picking-traslados/datos";
 import { RUTA_PICKING, TITULO_PICKING } from "@/lib/picking-traslados/types";
 
+// Las acciones de esta página escriben en SAP; con conexiones lentas pueden tardar varios minutos.
+export const maxDuration = 300;
+
 export const metadata = { title: `Entrega · ${TITULO_PICKING} | Logística Firplak` };
 
 export default async function EntregaPage({ params }: { params: Promise<{ id: string }> }) {

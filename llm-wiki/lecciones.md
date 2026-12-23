@@ -232,7 +232,8 @@ _(Patrones visuales que funcionaron, registrados por el agente `disenador-firpla
 - Síntoma: el primer login después de un rato sin uso tarda más de 60 s; el siguiente responde en segundos.
 - Causa: probablemente SAP abre la compañía en frío. No se confirmó.
 - Solución: el cliente (`src/lib/sap/service-layer.ts`) reintenta una vez el login y las lecturas (GET) que no responden; no reintenta escrituras. Si una escritura se corta por tiempo, no se sabe si SAP creó el documento: antes de reintentar, buscarlo en SAP; registrar la escritura como `pendiente` y verificarla.
-- Apariciones: picking-traslados (2; la segunda al abrir la app con `npm run dev`, 2026-12-16)
+- Tiempos de espera (2026-12-23, el desarrollador conectado por datos móviles superaba los 60 s): login 60 s con un reintento, lecturas 120 s, escrituras 180 s. Las páginas que escriben en SAP tienen `maxDuration = 300` para que Vercel no corte antes.
+- Apariciones: picking-traslados (3; la segunda al abrir la app con `npm run dev`, 2026-12-16; la tercera con datos móviles, 2026-12-23)
 
 ### «Posting period locked» al crear la transferencia en PruebasFirplak
 - Síntoma: SAP responde 400 «Posting period locked; specify an alternative date» al crear la transferencia con fecha de hoy.

@@ -98,7 +98,13 @@ const obtenerAgente = () => (agente ??= new AgenteFijado(leerConfig().huella));
 
 type Respuesta = { status: number; cookies: string[]; cuerpo: unknown };
 
-const TIEMPO_MAXIMO_MS = 60_000;
+// Tiempos de espera por tipo de petición. Con conexiones lentas (datos móviles) crear un documento o leer las
+// solicitudes abiertas (~4 MB) puede pasar de 60 s. El login es pequeño: si no responde en 60 s se reintenta.
+const TIEMPO_LOGIN_MS = 60_000;
+const TIEMPO_LECTURA_MS = 120_000;
+const TIEMPO_ESCRITURA_MS = 180_000;
+const tiempoDe = (metodo: string, ruta: string) =>
+  /^\/?(Login|Logout)\b/.test(ruta) ? TIEMPO_LOGIN_MS : metodo === "GET" ? TIEMPO_LECTURA_MS : TIEMPO_ESCRITURA_MS;
 
 /** SAP no respondió (tiempo agotado o conexión cortada): no se sabe si hizo algo. */
 export class ErrorSinRespuesta extends Error {}
@@ -151,7 +157,7 @@ function peticion(
         res.on("error", rechazar);
       },
     );
-    req.setTimeout(TIEMPO_MAXIMO_MS, () => req.destroy(new ErrorSinRespuesta("SAP no respondió a tiempo.")));
+    req.setTimeout(tiempoDe(metodo, ruta), () => req.destroy(new ErrorSinRespuesta("SAP no respondió a tiempo.")));
     req.on("error", rechazar);
     if (datos) req.write(datos);
     req.end();
