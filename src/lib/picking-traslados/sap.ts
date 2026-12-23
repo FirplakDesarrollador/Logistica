@@ -91,3 +91,20 @@ export function almacenesSap(): Promise<{ codigo: string; nombre: string; activo
   promesa.catch(() => { if (almacenes?.promesa === promesa) almacenes = null; });
   return promesa;
 }
+
+/**
+ * Stock en almacén (InStock) de cada artículo, sin caché. Clave `ItemCode|Almacén`.
+ * SAP no deja liberar al picking más de lo que hay en el almacén de origen («Released quantity exceeds
+ * available quantity»), así que se revisa antes de crear la lista. SAP sigue siendo quien decide.
+ */
+export async function stockEnAlmacenes(items: string[]): Promise<Map<string, number>> {
+  const stock = new Map<string, number>();
+  const unicos = [...new Set(items)];
+  for (let i = 0; i < unicos.length; i += 20) {
+    const filtro = unicos.slice(i, i + 20).map((c) => `ItemCode eq '${c.replace(/'/g, "''")}'`).join(" or ");
+    const filas = await slGetTodo<{ ItemCode: string; ItemWarehouseInfoCollection: { WarehouseCode: string; InStock: number }[] }>(
+      `Items?$select=ItemCode,ItemWarehouseInfoCollection&$filter=${encodeURIComponent(filtro)}`, { tamPagina: 20 });
+    for (const f of filas) for (const w of f.ItemWarehouseInfoCollection ?? []) stock.set(`${f.ItemCode}|${w.WarehouseCode}`, Number(w.InStock) || 0);
+  }
+  return stock;
+}

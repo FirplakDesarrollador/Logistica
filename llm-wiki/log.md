@@ -336,3 +336,9 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-16] sap | PruebasFirplak: periodo 2026-12 desbloqueado
 
 - Aprobado por el desarrollador. El agente cambió el periodo contable 2026-12 de PruebasFirplak de `ltLocked` a `ltUnlocked` (`CompanyService_UpdateFinancePeriod`) para poder crear transferencias de prueba con fecha de hoy. Firplak_SA no se tocó.
+
+## [2026-12-23] feature | picking-traslados: revisión de stock antes de generar el picking
+
+- Antes de crear la lista de picking, la app revisa el stock del almacén de origen y lista los artículos que no alcanzan. El error de SAP «Released quantity exceeds available quantity» sale en español.
+- Tiempos de espera más largos con SAP: lecturas 120 s, escrituras 180 s; `maxDuration = 300` en las páginas que escriben.
+- PruebasFirplak: con aprobación del desarrollador, entrada de mercancías 1258730 en MP-01 para tener stock de la solicitud 73649. Firplak_SA no se tocó.

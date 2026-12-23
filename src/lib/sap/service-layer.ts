@@ -189,6 +189,9 @@ function errorDeRespuesta(r: Respuesta, accion: string): ErrorSap {
       codigo,
     );
   }
+  if (/released quantity exceeds available quantity/i.test(texto)) {
+    return new ErrorSap(`SAP no deja ${accion}: la cantidad a liberar supera el stock disponible en el almacén de origen.`, r.status, codigo);
+  }
   if (/posting period locked|periodo contable bloqueado/i.test(texto)) {
     return new ErrorSap(
       `El periodo contable de hoy está bloqueado en SAP (${leerConfig().companyDb}) y no deja ${accion}. Pida a Contabilidad que lo desbloquee y vuelva a intentar.`,
