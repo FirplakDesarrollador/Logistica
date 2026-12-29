@@ -346,3 +346,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-29] decision | picking-traslados: liberar solo lo que haya
 
 - Decisión del desarrollador: si el almacén de origen no tiene stock suficiente, el picking libera solo lo disponible (primero la solicitud más antigua); lo que no tiene stock queda por fuera. Columna nueva `picking_lineas.cantidad_pendiente` (migración `20261229_logistica_picking_pendiente_sap.sql`).
+
+## [2026-12-29] deploy | picking-traslados: Vercel conectado a SAP
+
+- Variables de SAP y `FIRMAS_CLAVE` en Vercel, redeploy y merge a main. La app desplegada carga las solicitudes de PruebasFirplak.

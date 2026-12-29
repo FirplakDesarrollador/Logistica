@@ -127,7 +127,7 @@ Cada una la dispara una persona con permiso, se prueba primero en la compañía 
 ### Preguntas abiertas
 
 1. Código de pasillo `P`: sin significado conocido.
-2. Cuenta de Service Layer: resuelta. Variables `SAP_*` en `.env.local` (2026-12-16); falta ponerlas en Vercel. Es una cuenta administradora (decisión del desarrollador), así que el límite a las tres operaciones lo pone el código, no el permiso del usuario de SAP.
+2. Cuenta de Service Layer: resuelta. Variables `SAP_*` en `.env.local` (2026-12-16) y en Vercel (2026-12-29). Verificado: la app desplegada en Vercel lee las solicitudes de PruebasFirplak (el firewall deja pasar a Vercel). Es una cuenta administradora (decisión del desarrollador), así que el límite a las tres operaciones lo pone el código, no el permiso del usuario de SAP.
 
 ### Conexión a SAP (verificada 2026-12-16)
 
