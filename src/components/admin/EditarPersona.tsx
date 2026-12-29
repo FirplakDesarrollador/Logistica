@@ -61,27 +61,45 @@ export default function EditarPersona({ email, nombre, permisos = [], esAdmin = 
         onCerrar={() => { if (!guardando) setAbierto(false); }}
         titulo={nueva ? "Agregar persona" : `Permisos de ${nombre ?? email}`}
         descripcion={<p>{nueva ? "Dale permisos antes de su primer ingreso. Solo correos @firplak.com." : email} Marca, en cada módulo, lo que puede hacer.</p>}
+        ancho="amplio"
       >
-        <form action={guardar} className="dialogo-formulario admin-formulario">
+        <form action={guardar} className="dialogo-formulario admin-permisos">
           {nueva ? (
             <Campo id="admin-email" etiqueta="Correo" obligatorio>
               {(props) => <input {...props} name="email" type="email" required placeholder="nombre.apellido@firplak.com" autoComplete="off" />}
             </Campo>
           ) : <input type="hidden" name="email" value={email} />}
 
-          {PERMISOS_POR_MODULO.map(({ modulo, permisos: acciones }) => (
-            <fieldset key={modulo} className="admin-opciones">
-              <legend>{modulo}</legend>
-              {acciones.map((p) => (
-                <label key={p.permiso} className="form-casilla">
-                  <input type="checkbox" name="permisos" value={p.permiso} checked={marcados.has(p.permiso)} onChange={(e) => cambiar(p.permiso, e.target.checked)} />
-                  <span><strong>{p.accion}</strong><small>{p.descripcion}</small></span>
-                </label>
-              ))}
-            </fieldset>
-          ))}
+          <div className="admin-modulos" role="group" aria-label="Permisos por módulo">
+            {PERMISOS_POR_MODULO.map(({ modulo, permisos: acciones }) => {
+              const dados = acciones.filter((p) => marcados.has(p.permiso)).length;
+              const todos = dados === acciones.length;
+              return (
+                <fieldset key={modulo} className={`admin-modulo${dados ? " activo" : ""}`}>
+                  <legend className="sr-only">{modulo}</legend>
+                  <div className="admin-modulo-encabezado" aria-hidden="true">
+                    <strong>{modulo}</strong>
+                    <small>{dados ? `${dados} de ${acciones.length}` : "Sin acceso"}</small>
+                  </div>
+                  <button type="button" className="admin-modulo-todo" onClick={() => {
+                    const s2 = new Set(marcados);
+                    for (const p of acciones) { if (todos) s2.delete(p.permiso); else s2.add(p.permiso); }
+                    setMarcados(s2);
+                  }}>
+                    {todos ? "Quitar todo" : "Todo"}<span className="sr-only"> en {modulo}</span>
+                  </button>
+                  {acciones.map((p) => (
+                    <label key={p.permiso} className="form-casilla">
+                      <input type="checkbox" name="permisos" value={p.permiso} checked={marcados.has(p.permiso)} onChange={(e) => cambiar(p.permiso, e.target.checked)} />
+                      <span><strong>{p.accion}</strong><small>{p.descripcion}</small></span>
+                    </label>
+                  ))}
+                </fieldset>
+              );
+            })}
+          </div>
 
-          <label className="form-casilla">
+          <label className="form-casilla admin-casilla-admin">
             <input type="checkbox" name="admin" defaultChecked={esAdmin} disabled={esUnoMismo} />
             <span><strong>Administrador</strong><small>{esUnoMismo ? "No puedes quitarte a ti mismo este rol." : "Ve todos los módulos, puede hacer todo y administra los permisos."}</small></span>
           </label>
