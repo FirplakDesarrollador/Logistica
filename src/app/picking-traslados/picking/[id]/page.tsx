@@ -45,6 +45,14 @@ export default async function DetallePickingPage({ params }: { params: Promise<{
     pasillo: l.pasillo, pesado: l.pesado, alerta: l.alerta,
   }));
   const grupos = consolidarPorPasillo(lineas, ubicaciones);
+  // Artículos liberados por menos de lo pendiente (no había stock suficiente al generar).
+  const cortos = new Map<string, { pendiente: number; hay: number }>();
+  for (const l of picking.lineasDetalle) {
+    if (l.pendienteSap === null || l.pendienteSap <= l.solicitada) continue;
+    const k = `${l.itemCode}|${l.unidad}`;
+    const c = cortos.get(k) ?? { pendiente: 0, hay: 0 };
+    cortos.set(k, { pendiente: Math.round((c.pendiente + l.pendienteSap) * 1e6) / 1e6, hay: Math.round((c.hay + l.solicitada) * 1e6) / 1e6 });
+  }
   const separado = new Map<string, number>();
   if (picking.estado !== "generada") {
     for (const l of picking.lineasDetalle) {
@@ -114,7 +122,7 @@ export default async function DetallePickingPage({ params }: { params: Promise<{
             <ConfirmarSeparado listaId={picking.id} sapLista={picking.sapPicklist} grupos={gruposSeparar} />
           </>
         ) : (
-          <TablaPicking grupos={grupos} separado={picking.estado === "generada" ? undefined : separado} />
+          <TablaPicking grupos={grupos} separado={picking.estado === "generada" ? undefined : separado} cortos={cortos} />
         )}
       </section>
 

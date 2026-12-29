@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createServiceClient, type Db } from "@/lib/supabase/servicio";
 import { crearListaPicking, efectuarPicking, escrituraPermitida, leerListaPicking, leerSolicitud, type ListaPickingSap } from "@/lib/sap/escritura.ts";
 import { cerrarEscritura, ERROR_BASE, error, MAX_SOLICITUDES, registrarEscritura, sapRespondio, textoError, UUID, validar, type EstadoAccion } from "@/lib/picking-traslados/servidor";
-import { aLineasPicking, redondear, repartirSeparado } from "@/lib/picking-traslados/consolidar";
+import { aLineasPicking, limitarAlStock, redondear, repartirSeparado } from "@/lib/picking-traslados/consolidar";
 import { leerCatalogo, leerUbicaciones } from "@/lib/picking-traslados/datos";
 import { buscarListaPorMarca, olvidarSolicitudes, stockEnAlmacenes } from "@/lib/picking-traslados/sap";
 import { marcaListaSap, RUTA_PICKING, type LineaSolicitud } from "@/lib/picking-traslados/types";
@@ -70,34 +70,23 @@ export async function generarPicking(_previo: EstadoAccion, formData: FormData):
   lineas = lineas.filter((l) => !ocupadas.has(`${l.solicitudEntry}-${l.linea}`));
   if (!lineas.length) return error("Las solicitudes elegidas ya no tienen líneas abiertas sin picking. Recarga la lista de solicitudes.");
 
-  // Stock en el almacén de origen: SAP rechaza la lista entera si un artículo no alcanza.
-  let faltan: { itemCode: string; almacen: string; cantidad: number; unidad: string; solicitudes: Set<number>; hay: number }[];
+  // Liberar solo lo que haya (decisión del desarrollador, 2026-12-29): SAP no deja liberar más de lo que hay en el
+  // almacén de origen, así que cada línea toma lo disponible (primero la solicitud más antigua). Lo que no tiene
+  // stock queda por fuera y sigue libre para otro picking.
+  let limitadas: ReturnType<typeof limitarAlStock<LineaSolicitud>>;
   try {
-    const stock = await stockEnAlmacenes(lineas.map((l) => l.itemCode));
-    const pedido = new Map<string, { itemCode: string; almacen: string; cantidad: number; unidad: string; solicitudes: Set<number> }>();
-    for (const l of lineas) {
-      const k = `${l.itemCode}|${l.desde}`;
-      const p = pedido.get(k) ?? { itemCode: l.itemCode, almacen: l.desde, cantidad: 0, unidad: l.unidad, solicitudes: new Set<number>() };
-      p.cantidad = redondear(p.cantidad + l.pendiente);
-      p.solicitudes.add(l.solicitudNum);
-      pedido.set(k, p);
-    }
-    faltan = [...pedido.entries()].filter(([k, p]) => (stock.get(k) ?? 0) < p.cantidad).map(([k, p]) => ({ ...p, hay: stock.get(k) ?? 0 }));
+    limitadas = limitarAlStock(lineas, await stockEnAlmacenes(lineas.map((l) => l.itemCode)));
   } catch (e) {
     return error(`No se pudo revisar el stock en SAP. ${textoError(e)}`);
   }
-  if (faltan.length) {
-    const fmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 6 });
-    const detalle = faltan.slice(0, 8)
-      .map((f) => `${f.itemCode} en ${f.almacen}: se piden ${fmt.format(f.cantidad)}${f.unidad ? ` ${f.unidad}` : ""} y hay ${fmt.format(f.hay)} (solicitud ${[...f.solicitudes].join(", ")})`)
-      .join("; ");
-    const cuantos = faltan.length === 1 ? "1 artículo" : `${faltan.length} artículos`;
-    const resto = faltan.length > 8 ? `; y ${faltan.length - 8} más` : "";
-    return error(`No hay stock suficiente en el almacén de origen para ${cuantos}, y SAP no deja liberar el picking así: ${detalle}${resto}. No se creó nada en SAP.`);
+  if (!limitadas.lineas.length) {
+    const lista = limitadas.faltan.slice(0, 8).map((x) => `${x.itemCode} (${x.almacen})`).join(", ");
+    return error(`Ningún artículo de las solicitudes elegidas tiene stock en el almacén de origen: ${lista}${limitadas.faltan.length > 8 ? " y más" : ""}. No se creó nada en SAP.`);
   }
+  const pendienteSap = new Map(limitadas.lineas.map((l) => [`${l.solicitudEntry}-${l.linea}`, l.pendienteSap]));
 
   const [catalogo, ubicaciones] = await Promise.all([leerCatalogo(), leerUbicaciones()]);
-  const conCatalogo = aLineasPicking(lineas, catalogo, ubicaciones);
+  const conCatalogo = aLineasPicking(limitadas.lineas, catalogo, ubicaciones);
 
   const { data: lista, error: errorLista } = await db.from("picking_listas")
     .insert({ compania, clave_idempotencia: clave, creado_por: v.email }).select("id").single();
@@ -109,7 +98,7 @@ export async function generarPicking(_previo: EstadoAccion, formData: FormData):
   const { error: errorLineas } = await db.from("picking_lineas").insert(conCatalogo.map((l) => ({
     lista_id: listaId, solicitud_entry: l.solicitudEntry, solicitud_num: l.solicitudNum, solicitud_linea: l.linea, item_code: l.itemCode,
     descripcion: l.descripcion, desde_almacen: l.desde, hacia_almacen: l.hacia, unidad: l.unidad, cantidad_solicitada: l.pendiente,
-    pasillo: l.pasillo, pesado: l.pesado, alerta: l.alerta,
+    cantidad_pendiente: pendienteSap.get(`${l.solicitudEntry}-${l.linea}`) ?? null, pasillo: l.pasillo, pesado: l.pesado, alerta: l.alerta,
   })));
   if (errorLineas) {
     console.error("No se pudieron guardar las líneas del picking", errorLineas.code, errorLineas.message);

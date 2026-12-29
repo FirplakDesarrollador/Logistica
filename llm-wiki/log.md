@@ -342,3 +342,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 - Antes de crear la lista de picking, la app revisa el stock del almacén de origen y lista los artículos que no alcanzan. El error de SAP «Released quantity exceeds available quantity» sale en español.
 - Tiempos de espera más largos con SAP: lecturas 120 s, escrituras 180 s; `maxDuration = 300` en las páginas que escriben.
 - PruebasFirplak: con aprobación del desarrollador, entrada de mercancías 1258730 en MP-01 para tener stock de la solicitud 73649. Firplak_SA no se tocó.
+
+## [2026-12-29] decision | picking-traslados: liberar solo lo que haya
+
+- Decisión del desarrollador: si el almacén de origen no tiene stock suficiente, el picking libera solo lo disponible (primero la solicitud más antigua); lo que no tiene stock queda por fuera. Columna nueva `picking_lineas.cantidad_pendiente` (migración `20261229_logistica_picking_pendiente_sap.sql`).

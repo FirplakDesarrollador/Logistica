@@ -76,3 +76,38 @@ export function repartirSeparado(lineas: { id: number; pendiente: number }[], se
 }
 
 export const redondear = (n: number) => Math.round(n * 1e6) / 1e6;
+
+export type FaltaStock = { itemCode: string; descripcion: string; unidad: string; almacen: string; pendiente: number; hay: number; liberado: number; solicitudes: number[] };
+
+/**
+ * Liberar solo lo que haya (decisión del desarrollador, 2026-12-29). SAP no deja liberar al picking más de lo
+ * que hay en el almacén de origen, así que cada línea toma lo disponible, primero la solicitud más antigua.
+ * Las líneas sin nada disponible quedan por fuera (siguen libres para otro picking).
+ * `stock` viene de stockEnAlmacenes (clave `ItemCode|Almacén`).
+ */
+export function limitarAlStock<T extends LineaSolicitud>(lineas: T[], stock: Map<string, number>): { lineas: (T & { pendienteSap: number })[]; faltan: FaltaStock[] } {
+  const resto = new Map<string, number>();
+  const liberado = new Map<T, number>();
+  const orden = [...lineas].sort((a, b) => a.solicitudEntry - b.solicitudEntry || a.linea - b.linea);
+  for (const l of orden) {
+    const k = `${l.itemCode}|${l.desde}`;
+    const hay = resto.get(k) ?? Math.max(0, stock.get(k) ?? 0);
+    const q = redondear(Math.min(l.pendiente, hay));
+    liberado.set(l, q);
+    resto.set(k, redondear(hay - q));
+  }
+  const faltan = new Map<string, FaltaStock>();
+  for (const l of lineas) {
+    const q = liberado.get(l) ?? 0;
+    const k = `${l.itemCode}|${l.unidad}|${l.desde}`;
+    const f = faltan.get(k) ?? { itemCode: l.itemCode, descripcion: l.descripcion, unidad: l.unidad, almacen: l.desde, pendiente: 0, hay: Math.max(0, stock.get(`${l.itemCode}|${l.desde}`) ?? 0), liberado: 0, solicitudes: [] };
+    f.pendiente = redondear(f.pendiente + l.pendiente);
+    f.liberado = redondear(f.liberado + q);
+    if (!f.solicitudes.includes(l.solicitudNum)) f.solicitudes.push(l.solicitudNum);
+    faltan.set(k, f);
+  }
+  return {
+    lineas: lineas.filter((l) => (liberado.get(l) ?? 0) > 0).map((l) => ({ ...l, pendienteSap: l.pendiente, pendiente: liberado.get(l) ?? 0 })),
+    faltan: [...faltan.values()].filter((f) => f.liberado < f.pendiente).sort((a, b) => a.itemCode.localeCompare(b.itemCode)),
+  };
+}

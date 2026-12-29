@@ -80,7 +80,8 @@ export type LineaGuardada = {
   desde: string;
   hacia: string;
   unidad: string;
-  solicitada: number;
+  solicitada: number; // liberada en la lista de picking de SAP
+  pendienteSap: number | null; // pendiente en la solicitud al generar (mayor que solicitada si no había stock)
   separada: number | null;
   entregada: number | null;
   pasillo: string | null;
@@ -103,7 +104,7 @@ export type DetallePicking = ListaResumen & {
 
 type FilaLinea = {
   id: number; solicitud_entry: number; solicitud_num: number; solicitud_linea: number; item_code: string; descripcion: string | null;
-  desde_almacen: string; hacia_almacen: string; unidad: string | null; cantidad_solicitada: number; cantidad_separada: number | null;
+  desde_almacen: string; hacia_almacen: string; unidad: string | null; cantidad_solicitada: number; cantidad_pendiente: number | null; cantidad_separada: number | null;
   cantidad_entregada: number | null; pasillo: string | null; pesado: boolean; alerta: string | null; sap_linea: number | null;
 };
 
@@ -111,7 +112,7 @@ export async function leerPicking(id: number): Promise<DetallePicking | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("picking_listas")
-    .select("id, compania, estado, sap_picklist_entry, creado_por, creado_el, separado_por, separado_el, observaciones, picking_lineas(id, solicitud_entry, solicitud_num, solicitud_linea, item_code, descripcion, desde_almacen, hacia_almacen, unidad, cantidad_solicitada, cantidad_separada, cantidad_entregada, pasillo, pesado, alerta, sap_linea)")
+    .select("id, compania, estado, sap_picklist_entry, creado_por, creado_el, separado_por, separado_el, observaciones, picking_lineas(id, solicitud_entry, solicitud_num, solicitud_linea, item_code, descripcion, desde_almacen, hacia_almacen, unidad, cantidad_solicitada, cantidad_pendiente, cantidad_separada, cantidad_entregada, pasillo, pesado, alerta, sap_linea)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`No se pudo leer el picking: ${error.message}`);
@@ -134,7 +135,7 @@ export async function leerPicking(id: number): Promise<DetallePicking | null> {
       .map((l) => ({
         id: l.id, solicitudEntry: l.solicitud_entry, solicitudNum: l.solicitud_num, linea: l.solicitud_linea, itemCode: l.item_code,
         descripcion: l.descripcion ?? "", desde: l.desde_almacen, hacia: l.hacia_almacen, unidad: l.unidad ?? "",
-        solicitada: Number(l.cantidad_solicitada), separada: l.cantidad_separada === null ? null : Number(l.cantidad_separada),
+        solicitada: Number(l.cantidad_solicitada), pendienteSap: l.cantidad_pendiente === null ? null : Number(l.cantidad_pendiente), separada: l.cantidad_separada === null ? null : Number(l.cantidad_separada),
         entregada: l.cantidad_entregada === null ? null : Number(l.cantidad_entregada), pasillo: l.pasillo, pesado: l.pesado,
         alerta: l.alerta, sapLinea: l.sap_linea,
       }))

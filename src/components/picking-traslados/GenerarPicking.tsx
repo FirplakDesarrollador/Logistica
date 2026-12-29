@@ -9,10 +9,12 @@ const INICIAL: EstadoAccion = { estado: "inicial", mensaje: "" };
 
 // Genera el picking: crea la lista de picking en SAP con las líneas abiertas de las solicitudes elegidas.
 // La clave única viaja con el formulario: un doble clic o un reintento no crea un segundo picking.
-export default function GenerarPicking({ solicitudes, articulos, alertas, compania }: {
+export default function GenerarPicking({ solicitudes, articulos, alertas, compania, cortos = 0, fuera = 0 }: {
   solicitudes: { entry: number; num: number }[];
   articulos: number;
   alertas: number;
+  cortos?: number; // artículos que se liberan por menos de lo pendiente
+  fuera?: number; // artículos sin stock que quedan por fuera
   compania: string;
 }) {
   const [clave] = useState(() => crypto.randomUUID());
@@ -34,6 +36,7 @@ export default function GenerarPicking({ solicitudes, articulos, alertas, compan
         descripcion={
           <>
             <p>Se crea la <strong>lista de picking en SAP ({compania})</strong> con {articulos} {articulos === 1 ? "artículo" : "artículos"} de las solicitudes {solicitudes.map((s) => s.num).join(", ")}. Es lo mismo que «Liberar para lista de picking» en SAP.</p>
+            {(cortos > 0 || fuera > 0) && <p><strong>Se libera solo lo que hay en el almacén de origen.</strong> {cortos > 0 ? `${cortos} ${cortos === 1 ? "artículo va" : "artículos van"} con menos de lo pendiente. ` : ""}{fuera > 0 ? `${fuera} ${fuera === 1 ? "artículo queda" : "artículos quedan"} por fuera por no tener stock. ` : ""}Lo que falte sigue pendiente en la solicitud.</p>}
             {alertas > 0 && <p><strong>{alertas} {alertas === 1 ? "artículo no tiene" : "artículos no tienen"} ubicación.</strong> Se incluyen igual; revísalos al separar.</p>}
           </>
         }
