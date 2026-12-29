@@ -358,3 +358,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-29] decision | permisos por módulo y acción, sin perfiles
 
 - Decisión del desarrollador: los permisos se dan a cada persona por módulo y acción, no por perfiles (roles). Migración `20261229_logistica_permisos_por_persona.sql` aplicada: tabla `usuario_permisos`, copia de los permisos que daban los perfiles (nadie pierde acceso), `tiene_permiso()` y `permisos_sesion()` sobre la tabla nueva. `/admin/permisos` sin pestaña Perfiles; al editar una persona se marcan las acciones de cada módulo. ADR-003 actualizado.
+
+## [2026-12-29] decision | picking-traslados: Calidad y «Todos» no reciben
+
+- Decisión del desarrollador: las plantas de Calidad y la planta «Todos» no pueden recibir traslados. Se quitan de `picking_plantas()` y `picking_almacen_plantas` las rechaza con un check.
