@@ -5,12 +5,14 @@ import { X } from "lucide-react";
 
 // Diálogo modal reutilizable (manual de identidad 7.8 y 13): usa <dialog> nativo, que atrapa el foco,
 // se cierra con Esc y devuelve el foco al disparador. Para confirmaciones de acciones destructivas.
-export default function Dialogo({ abierto, onCerrar, titulo, descripcion, tono = "normal", children }: {
+export default function Dialogo({ abierto, onCerrar, titulo, descripcion, tono = "normal", ancho = "normal", children }: {
   abierto: boolean;
   onCerrar: () => void;
   titulo: string;
   descripcion?: ReactNode;
   tono?: "normal" | "peligro";
+  /** «amplio» para formularios con muchas opciones (por ejemplo, permisos por módulo). */
+  ancho?: "normal" | "amplio";
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -27,7 +29,7 @@ export default function Dialogo({ abierto, onCerrar, titulo, descripcion, tono =
   return (
     <dialog
       ref={ref}
-      className={`dialogo dialogo-${tono}`}
+      className={`dialogo dialogo-${tono}${ancho === "amplio" ? " dialogo-amplio" : ""}`}
       aria-labelledby={idTitulo}
       aria-describedby={descripcion ? idDescripcion : undefined}
       onClose={onCerrar}
