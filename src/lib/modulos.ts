@@ -38,8 +38,9 @@ export const modulos: Modulo[] = [
   {
     slug: "picking-traslados",
     titulo: "Picking y Traslados",
-    descripcion: "Módulo en desarrollo. Pronto estará disponible en la plataforma.",
-    estado: "en-desarrollo",
+    descripcion: "Solicitudes de traslado de SAP, picking por pasillo, entrega con firma y transferencia de stock en SAP, sin pasos manuales.",
+    excelOrigen: "Picking4.xlsm",
+    estado: "migrado",
     href: "/picking-traslados",
     icon: ArrowRightLeft,
   },
