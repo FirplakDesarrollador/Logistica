@@ -5,22 +5,23 @@ import { CheckCircle2, CircleAlert, LoaderCircle, Save, UserCog, UserPlus } from
 import Campo from "@/components/formulario/Campo";
 import Dialogo from "@/components/formulario/Dialogo";
 import { guardarPersona, type EstadoPermisos } from "@/app/admin/permisos/acciones";
+import { PERMISOS_POR_MODULO, permisoConsultar } from "@/lib/auth/permisos";
 
 const INICIAL: EstadoPermisos = { estado: "inicial", mensaje: "" };
 
-export type OpcionPerfil = { id: number; nombre: string; descripcion: string | null };
-
-// Asignar perfiles y el rol de administrador a una persona. Sin `email` agrega a alguien que aún no ha ingresado.
-export default function EditarPersona({ email, nombre, perfiles, asignados = [], esAdmin = false, esUnoMismo = false }: {
+// Permisos de una persona por módulo y acción, y el rol de administrador. Sin `email` agrega a alguien que
+// aún no ha ingresado. Marcar una acción marca también «Consultar» del módulo (sin él no se entra);
+// quitar «Consultar» quita las demás acciones del módulo.
+export default function EditarPersona({ email, nombre, permisos = [], esAdmin = false, esUnoMismo = false }: {
   email?: string;
   nombre?: string | null;
-  perfiles: OpcionPerfil[];
-  asignados?: number[];
+  permisos?: string[];
   esAdmin?: boolean;
   esUnoMismo?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
+  const [marcados, setMarcados] = useState(() => new Set(permisos));
   const [resultado, guardar, guardando] = useActionState(async (previo: EstadoPermisos, datos: FormData) => {
     const r = await guardarPersona(previo, datos);
     if (r.estado === "ok") { setAbierto(false); setMotivo(""); }
@@ -28,9 +29,24 @@ export default function EditarPersona({ email, nombre, perfiles, asignados = [],
   }, INICIAL);
   const nueva = !email;
 
+  const abrir = () => { setMarcados(new Set(permisos)); setAbierto(true); };
+  const cambiar = (permiso: string, activo: boolean) => {
+    const s = new Set(marcados);
+    const consultar = permisoConsultar(permiso);
+    if (activo) {
+      s.add(permiso);
+      s.add(consultar);
+    } else if (permiso === consultar) {
+      for (const p of [...s]) if (permisoConsultar(p) === consultar) s.delete(p);
+    } else {
+      s.delete(permiso);
+    }
+    setMarcados(s);
+  };
+
   return (
     <>
-      <button type="button" className={nueva ? "billing-primary-button" : "billing-secondary-button"} onClick={() => setAbierto(true)}>
+      <button type="button" className={nueva ? "billing-primary-button" : "billing-secondary-button"} onClick={abrir}>
         {nueva ? <UserPlus size={16} aria-hidden="true" /> : <UserCog size={16} aria-hidden="true" />}
         {nueva ? "Agregar persona" : "Editar"}
         {!nueva && <span className="sr-only"> permisos de {nombre ?? email}</span>}
@@ -44,7 +60,7 @@ export default function EditarPersona({ email, nombre, perfiles, asignados = [],
         abierto={abierto}
         onCerrar={() => { if (!guardando) setAbierto(false); }}
         titulo={nueva ? "Agregar persona" : `Permisos de ${nombre ?? email}`}
-        descripcion={<p>{nueva ? "Asígnale perfiles antes de su primer ingreso. Solo correos @firplak.com." : email}</p>}
+        descripcion={<p>{nueva ? "Dale permisos antes de su primer ingreso. Solo correos @firplak.com." : email} Marca, en cada módulo, lo que puede hacer.</p>}
       >
         <form action={guardar} className="dialogo-formulario admin-formulario">
           {nueva ? (
@@ -53,23 +69,25 @@ export default function EditarPersona({ email, nombre, perfiles, asignados = [],
             </Campo>
           ) : <input type="hidden" name="email" value={email} />}
 
-          <fieldset className="admin-opciones">
-            <legend>Perfiles</legend>
-            {perfiles.map((p) => (
-              <label key={p.id} className="form-casilla">
-                <input type="checkbox" name="perfiles" value={p.id} defaultChecked={asignados.includes(p.id)} />
-                <span><strong>{p.nombre}</strong>{p.descripcion ? <small>{p.descripcion}</small> : null}</span>
-              </label>
-            ))}
-          </fieldset>
+          {PERMISOS_POR_MODULO.map(({ modulo, permisos: acciones }) => (
+            <fieldset key={modulo} className="admin-opciones">
+              <legend>{modulo}</legend>
+              {acciones.map((p) => (
+                <label key={p.permiso} className="form-casilla">
+                  <input type="checkbox" name="permisos" value={p.permiso} checked={marcados.has(p.permiso)} onChange={(e) => cambiar(p.permiso, e.target.checked)} />
+                  <span><strong>{p.accion}</strong><small>{p.descripcion}</small></span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
 
           <label className="form-casilla">
             <input type="checkbox" name="admin" defaultChecked={esAdmin} disabled={esUnoMismo} />
-            <span><strong>Administrador</strong><small>{esUnoMismo ? "No puedes quitarte a ti mismo este rol." : "Ve todos los módulos y administra los permisos."}</small></span>
+            <span><strong>Administrador</strong><small>{esUnoMismo ? "No puedes quitarte a ti mismo este rol." : "Ve todos los módulos, puede hacer todo y administra los permisos."}</small></span>
           </label>
           {esUnoMismo && esAdmin && <input type="hidden" name="admin" value="on" />}
 
-          <Campo id="admin-motivo-persona" etiqueta="Motivo del cambio" obligatorio ayuda="Queda en el historial. Por ejemplo: «Ingresa como auxiliar de Compras, solicitado por el jefe del área»." >
+          <Campo id="admin-motivo-persona" etiqueta="Motivo del cambio" obligatorio ayuda="Queda en el historial. Por ejemplo: «Ingresa como auxiliar de Logística, solicitado por el jefe del área»." >
             {(props) => <textarea {...props} name="motivo" rows={2} required minLength={5} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}
           </Campo>
 

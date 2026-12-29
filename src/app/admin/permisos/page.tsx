@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { History, ShieldCheck, Users, UsersRound } from "lucide-react";
-import EditarPerfil from "@/components/admin/EditarPerfil";
+import { History, KeyRound, ShieldCheck, Users } from "lucide-react";
 import EditarPersona from "@/components/admin/EditarPersona";
 import { MetricCard } from "@/components/MetricCard";
 import { ACCION_TEXTO, cargarPermisos } from "@/lib/auth/admin";
-import { CATALOGO_PERMISOS } from "@/lib/auth/permisos";
+import { CATALOGO_PERMISOS, PERMISOS_POR_MODULO } from "@/lib/auth/permisos";
 import { getSessionUser } from "@/lib/auth/session";
 import { parametro, type ParametrosUrl } from "@/lib/consulta";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -13,19 +12,24 @@ export const metadata = { title: "Permisos | Logística Firplak" };
 
 const VISTAS = [
   { clave: "personas", etiqueta: "Personas", icon: Users },
-  { clave: "perfiles", etiqueta: "Perfiles", icon: UsersRound },
   { clave: "historial", etiqueta: "Historial", icon: History },
 ] as const;
 
 const etiquetaPermiso = new Map(CATALOGO_PERMISOS.map((p) => [p.permiso, `${p.modulo} · ${p.accion}`]));
 
+/** Permisos de una persona agrupados por módulo: «Picking y Traslados: Consultar, Separar». */
+function porModulo(permisos: string[]) {
+  const tiene = new Set(permisos);
+  return PERMISOS_POR_MODULO
+    .map(({ modulo, permisos: acciones }) => ({ modulo, acciones: acciones.filter((a) => tiene.has(a.permiso)).map((a) => a.accion) }))
+    .filter((g) => g.acciones.length > 0);
+}
+
 export default async function PermisosPage({ searchParams }: { searchParams: Promise<ParametrosUrl> }) {
   const params = await searchParams;
   const vista = VISTAS.find((v) => v.clave === parametro(params, "vista"))?.clave ?? "personas";
-  const [{ personas, perfiles, historial }, yo] = await Promise.all([cargarPermisos(), getSessionUser()]);
-  const nombrePerfil = new Map(perfiles.map((p) => [p.id, p.nombre]));
-  const opciones = perfiles.map(({ id, nombre, descripcion }) => ({ id, nombre, descripcion }));
-  const pendientes = personas.filter((p) => !p.esAdmin && p.perfiles.length === 0);
+  const [{ personas, historial }, yo] = await Promise.all([cargarPermisos(), getSessionUser()]);
+  const pendientes = personas.filter((p) => !p.esAdmin && p.permisos.length === 0);
 
   return (
     <>
@@ -33,18 +37,18 @@ export default async function PermisosPage({ searchParams }: { searchParams: Pro
         <div>
           <span className="billing-eyebrow">ADMINISTRACIÓN <span>·</span> PERMISOS</span>
           <h1>Permisos de la plataforma</h1>
-          <p>Solo ingresan cuentas @firplak.com. Cada persona ve y hace lo que permiten sus perfiles; los administradores, todo. Cada cambio exige un motivo y queda en el historial.</p>
+          <p>Solo ingresan cuentas @firplak.com. A cada persona se le dan permisos por módulo y acción; los administradores tienen todo. Cada cambio exige un motivo y queda en el historial.</p>
         </div>
         <div className="billing-heading-actions">
-          {vista === "perfiles" ? <EditarPerfil /> : <EditarPersona perfiles={opciones} />}
+          <EditarPersona />
         </div>
       </header>
 
       <section className="billing-metrics-grid" aria-label="Resumen de permisos">
-        <MetricCard icon={Users} label="Personas" value={formatNumber(personas.length)} detail="Ingresaron o tienen perfil" />
+        <MetricCard icon={Users} label="Personas" value={formatNumber(personas.length)} detail="Ingresaron o tienen permisos" />
         <MetricCard icon={ShieldCheck} label="Administradores" value={formatNumber(personas.filter((p) => p.esAdmin).length)} detail="Ven y administran todo" />
-        <MetricCard icon={UsersRound} label="Perfiles" value={formatNumber(perfiles.length)} detail="Grupos de permisos" />
-        <MetricCard icon={Users} label="Sin acceso" value={formatNumber(pendientes.length)} detail="Ingresaron pero no tienen perfil" />
+        <MetricCard icon={KeyRound} label="Permisos dados" value={formatNumber(personas.reduce((n, p) => n + p.permisos.length, 0))} detail={`De ${formatNumber(CATALOGO_PERMISOS.length)} acciones en ${formatNumber(PERMISOS_POR_MODULO.length)} módulos`} />
+        <MetricCard icon={Users} label="Sin acceso" value={formatNumber(pendientes.length)} detail="Ingresaron pero no tienen permisos" />
       </section>
 
       <nav className="admin-pestanas" aria-label="Vistas de permisos">
@@ -57,10 +61,10 @@ export default async function PermisosPage({ searchParams }: { searchParams: Pro
 
       {vista === "personas" && (
         <section className="billing-panel modulo-tabla-panel" aria-labelledby="titulo-personas">
-          <div className="billing-table-heading"><div><h2 id="titulo-personas">Personas</h2><p>Las que no tienen perfil solo ven el inicio con el aviso de pedir acceso.</p></div></div>
+          <div className="billing-table-heading"><div><h2 id="titulo-personas">Personas</h2><p>Las que no tienen permisos solo ven el inicio con el aviso de pedir acceso.</p></div></div>
           <div className="billing-table-scroll" tabIndex={0} role="region" aria-label="Personas, desplazable horizontalmente">
             <table className="billing-data-table modulo-tabla">
-              <thead><tr><th scope="col">Persona</th><th scope="col">Perfiles</th><th scope="col">Último ingreso</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
+              <thead><tr><th scope="col">Persona</th><th scope="col">Permisos por módulo</th><th scope="col">Último ingreso</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
               <tbody>
                 {personas.map((p) => (
                   <tr key={p.email}>
@@ -68,34 +72,17 @@ export default async function PermisosPage({ searchParams }: { searchParams: Pro
                     <td>
                       <span className="admin-chips">
                         {p.esAdmin && <span className="form-chip editando">Administrador</span>}
-                        {p.perfiles.map((id) => <span key={id} className="form-chip">{nombrePerfil.get(id) ?? id}</span>)}
-                        {!p.esAdmin && p.perfiles.length === 0 && <span className="form-chip error">Sin acceso</span>}
+                        {!p.esAdmin && porModulo(p.permisos).map((g) => <span key={g.modulo} className="form-chip">{g.modulo}: {g.acciones.join(", ")}</span>)}
+                        {!p.esAdmin && p.permisos.length === 0 && <span className="form-chip error">Sin acceso</span>}
                       </span>
                     </td>
                     <td>{p.ultimoIngreso ? formatDateTime(p.ultimoIngreso) : <span className="modulo-sin-marca">No ha ingresado</span>}</td>
-                    <td><EditarPersona email={p.email} nombre={p.nombre} perfiles={opciones} asignados={p.perfiles} esAdmin={p.esAdmin} esUnoMismo={p.email === yo?.email} /></td>
+                    <td><EditarPersona email={p.email} nombre={p.nombre} permisos={p.permisos} esAdmin={p.esAdmin} esUnoMismo={p.email === yo?.email} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
-      )}
-
-      {vista === "perfiles" && (
-        <section className="admin-perfiles" aria-label="Perfiles">
-          {perfiles.map((p) => (
-            <article key={p.id} className="billing-panel admin-perfil">
-              <header>
-                <div><h2>{p.nombre}</h2>{p.descripcion && <p>{p.descripcion}</p>}</div>
-                <EditarPerfil perfil={{ id: p.id, nombre: p.nombre, descripcion: p.descripcion, permisos: p.permisos, personas: p.personas.length }} />
-              </header>
-              <h3>Permisos</h3>
-              {p.permisos.length ? <ul>{p.permisos.map((x) => <li key={x}>{etiquetaPermiso.get(x) ?? x}</li>)}</ul> : <p className="modulo-sin-marca">Sin permisos</p>}
-              <h3>{formatNumber(p.personas.length)} {p.personas.length === 1 ? "persona" : "personas"}</h3>
-              {p.personas.length ? <ul>{p.personas.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="modulo-sin-marca">Nadie tiene este perfil</p>}
-            </article>
-          ))}
         </section>
       )}
 

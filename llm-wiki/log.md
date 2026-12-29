@@ -354,3 +354,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-29] cierre | picking-traslados marcado como migrado
 
 - El desarrollador confirmó que el flujo completo funciona en Vercel. `modulos.ts`: estado `migrado`, descripción y Excel de origen. Sigue contra PruebasFirplak hasta que el desarrollador confirme el paso a Firplak_SA.
+
+## [2026-12-29] decision | permisos por módulo y acción, sin perfiles
+
+- Decisión del desarrollador: los permisos se dan a cada persona por módulo y acción, no por perfiles (roles). Migración `20261229_logistica_permisos_por_persona.sql` aplicada: tabla `usuario_permisos`, copia de los permisos que daban los perfiles (nadie pierde acceso), `tiene_permiso()` y `permisos_sesion()` sobre la tabla nueva. `/admin/permisos` sin pestaña Perfiles; al editar una persona se marcan las acciones de cada módulo. ADR-003 actualizado.
