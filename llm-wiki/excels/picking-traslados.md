@@ -1,7 +1,7 @@
 ---
-status: en-migracion
-fase: 4
-updated: 2026-12-16
+status: migrado
+fase: 6
+updated: 2026-12-29
 playbook: v0.2
 sources:
   - ../../excels-origen/picking-traslados/origen.json
@@ -193,7 +193,7 @@ Migración `supabase/migrations/20261216_logistica_picking_traslados.sql`, aplic
 - **Carga inicial** (`node scripts/cargar-supabase.mjs picking-traslados`, solo inserta artículos nuevos): 2.362 artículos. Son los 2.338 de TOTAL MP más 24 MP pesadas de Hoja1 que no estaban en TOTAL MP; esas 24 quedan sin pasillo, así que salen con alerta. Las MP pesadas son 147; `MP PESADA` y Hoja1 son la misma lista.
 - Dato para revisar con Logística: de los 146 artículos con pasillo `PESADO`, solo 78 están en la lista de MP pesadas; además hay 45 artículos de la zona `T` que sí están en esa lista.
 
-## 4. Pantallas (listas para revisión, 2026-12-16)
+## 4. Pantallas (revisadas y funcionando, 2026-12-29)
 
 | Ruta | Qué hace | Permiso | Escribe en SAP |
 |---|---|---|---|

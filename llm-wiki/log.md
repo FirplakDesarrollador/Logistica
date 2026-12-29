@@ -350,3 +350,7 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 ## [2026-12-29] deploy | picking-traslados: Vercel conectado a SAP
 
 - Variables de SAP y `FIRMAS_CLAVE` en Vercel, redeploy y merge a main. La app desplegada carga las solicitudes de PruebasFirplak.
+
+## [2026-12-29] cierre | picking-traslados marcado como migrado
+
+- El desarrollador confirmó que el flujo completo funciona en Vercel. `modulos.ts`: estado `migrado`, descripción y Excel de origen. Sigue contra PruebasFirplak hasta que el desarrollador confirme el paso a Firplak_SA.
