@@ -219,3 +219,24 @@ _(Patrones visuales que funcionaron, registrados por el agente `disenador-firpla
 - Causa: cookies de varias apps locales (todas en localhost) + sesión de Azure grande superan los 16 KB de Node.
 - Solución: `node --max-http-header-size=65536` en los scripts de dev/start. Si persiste, borrar las cookies de localhost.
 - Apariciones: razones-incumplimiento-lib (1)
+
+## SAP
+
+### Escribir en SAP: tasa de cambio del día
+- Síntoma: `POST StockTransfers` responde 400 «Update the exchange rate».
+- Causa: SAP exige la tasa de cambio de `DocDate`, `DueDate` y `TaxDate` (por defecto hoy). Una compañía de pruebas copiada no tiene tasas después de la fecha de la copia.
+- Solución: en pruebas, usar una fecha con tasa en las tres (ver tasas con `SBOBobService_GetCurrencyRate`). En la app, mensaje en español para que Contabilidad cargue la tasa.
+- Apariciones: picking-traslados (1)
+
+### Tiempo agotado en una escritura a SAP
+- Síntoma: el primer login después de un rato sin uso tarda más de 60 s; el siguiente responde en segundos.
+- Causa: probablemente SAP abre la compañía en frío. No se confirmó.
+- Solución: el cliente (`src/lib/sap/service-layer.ts`) reintenta una vez el login y las lecturas (GET) que no responden; no reintenta escrituras. Si una escritura se corta por tiempo, no se sabe si SAP creó el documento: antes de reintentar, buscarlo en SAP; registrar la escritura como `pendiente` y verificarla.
+- Tiempos de espera (2026-12-23, el desarrollador conectado por datos móviles superaba los 60 s): login 60 s con un reintento, lecturas 120 s, escrituras 180 s. Las páginas que escriben en SAP tienen `maxDuration = 300` para que Vercel no corte antes.
+- Apariciones: picking-traslados (3; la segunda al abrir la app con `npm run dev`, 2026-12-16; la tercera con datos móviles, 2026-12-23)
+
+### «Posting period locked» al crear la transferencia en PruebasFirplak
+- Síntoma: SAP responde 400 «Posting period locked; specify an alternative date» al crear la transferencia con fecha de hoy.
+- Causa: en PruebasFirplak el periodo 2026-12 está `ltLocked` (2026-10 y 2026-11 en cierre). En Firplak_SA el 2026-12 está desbloqueado. La compañía de pruebas es una copia y no se mantienen sus periodos. Se lee con `CompanyService_GetFinancePeriods` (categoría 15 = 2026).
+- Solución: desbloquear el periodo del mes en PruebasFirplak desde el cliente de SAP (lo hace quien administra SAP). La app traduce el error al español. El rechazo es seguro: la entrega queda guardada y «Reintentar transferencias» no duplica.
+- Apariciones: picking-traslados (1)

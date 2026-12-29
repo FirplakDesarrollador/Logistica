@@ -256,3 +256,93 @@ Formato: `## [AAAA-MM-DD] tipo | título` (tipos: migracion, playbook, leccion, 
 
 - Decisión del desarrollador: VAB MP queda cerrado y en producción. Ficha en fase 6, estado `migrado` ([sección 11](excels/vab-mp.md)).
 - Playbook a v0.2 y lecciones nuevas (datos desde SAP, vencimientos por día, prueba de punta a punta con un solo proveedor).
+
+## [2026-12-07] operacion | vab-mp: motor de entregas pausado
+
+- A pedido del desarrollador se pausó pg_cron (`logistica-entregas-motor`, `active = false`) a las 12:53: hay correos de proveedores errados mientras el área los organiza. No salen solicitudes, recordatorios ni avisos de «Sin confirmación». Los enlaces ya enviados siguen funcionando. Para reanudar: `cron.alter_job(..., active := true)`.
+
+## [2026-12-15] migracion | picking-traslados: recepción y perfilado
+
+- Excel entregado por el desarrollador: `Picking4.xlsm` («Libro de picking cuatro» del flujo de Vibeworkflow). Depende de `PICKING POR PASILLOS.xlsm` (SharePoint) para el pasillo de cada artículo; ambos copiados a `excels-origen/picking-traslados/` y perfilados.
+- Fuente de datos: SAP (solicitudes de traslado), no MapyWork (decisión del desarrollador).
+- Pregunta de la Dirección de Logística: qué reemplaza la firma de quien recibe; queda en la ficha como pregunta abierta.
+
+## [2026-12-15] decision | SAP por Service Layer (solo lectura)
+
+- Picking-traslados lee SAP por Service Layer, no por SQL directo (desarrollador), en línea con la decisión de la Dirección del 2026-12-09 (Vibeworkflow: «Migrar consultas SQL a Service Layer y Supabase»).
+- Nueva skill `sap-service-layer-lectura` y variables `SAP_*` en `.env.example`. Las credenciales que aparecen en tarjetas de Vibeworkflow no se copian al repositorio.
+
+## [2026-12-16] migracion | picking-traslados: códigos de pasillo
+
+- El desarrollador confirmó el significado de T (tableros y láminas), NC O NE (no se mueven o no existen), FPK (la caja tiene otro código para fabricarla en Firplak), FERMETAL (de ese cliente) e INHOUSE (dotación de un proveedor en planta). Pendientes: P y CEDI. Ver ficha.
+
+## [2026-12-16] decision | picking-traslados: firma en pantalla
+
+- La firma de quien recibe el traslado se toma en la pantalla, con el mismo proceso de la app de TI (signature_pad, acta PDF con jsPDF, PDF en Storage privado y registro con RLS). Reemplaza la firma en papel. Ver ficha, sección 2.
+
+## [2026-12-16] decision | picking-traslados: pasillos, alcance y dueño
+
+- El pasillo solo existe en `TOTAL MP` (no en SAP): catálogo editable en la app. CEDI = se almacena en el CEDI; P sin significado conocido.
+- Artículos sin ubicación en una solicitud: alerta, no bloqueo. Alcance: traslados entre todas las bodegas. Dueño: Logística.
+- Variables `SAP_*` agregadas sin valores a `.env.local` (las llena el desarrollador).
+
+## [2026-12-16] decision | picking-traslados: receptores desde talento_humano.empleados
+
+- Quien recibe se elige de `talento_humano.empleados`, solo activos (340 hoy). Lectura por una función security definer en `logistica` (fase 3); no se toca el schema de la otra app.
+
+## [2026-12-16] decision | picking-traslados: firma cifrada sin PDF; análisis aprobado
+
+- Sin PDF ni actas: historial en listado con los detalles del traslado y la firma; la firma se guarda solo como PNG cifrado (AES-256-GCM, clave `FIRMAS_CLAVE`) y se descifra en el servidor para mostrarla.
+- El desarrollador aprobó la propuesta del módulo (solicitudes, picking, entrega con firma, historial, pasillos). La app no escribe en SAP.
+
+## [2026-12-16] decision | picking-traslados: la app escribe en SAP
+
+- Corrección del desarrollador: la app debe hacer los tres pasos manuales en SAP (lista de picking, picking efectuado, transferencia de stock) por Service Layer. Nueva skill `sap-service-layer-escritura`: operaciones cerradas, disparadas por una persona, probadas primero en la compañía de pruebas, idempotentes y con historial.
+
+## [2026-12-16] decision | picking-traslados: conexión a SAP verificada
+
+- Cliente de Service Layer con certificate pinning (`src/lib/sap/service-layer.ts`) y prueba `npm run sap:probar`. Lectura OK en Firplak_SA y en la compañía de pruebas **PruebasFirplak**.
+- La cuenta es administradora (decisión del desarrollador): el límite a las tres escrituras aprobadas lo impone el código.
+
+## [2026-12-16] migracion | picking-traslados: tablas y catálogo (fase 3)
+
+- Migración `20261216_logistica_picking_traslados.sql`: 7 tablas con RLS, historial del catálogo, función de empleados activos y permisos `separar`, `entregar` y `pasillos`.
+- Catálogo inicial: 2.362 artículos (TOTAL MP más 24 MP pesadas que no estaban ahí).
+- Candado de escritura en SAP: `SAP_ESCRITURA_COMPANIA` debe ser igual a `SAP_COMPANY_DB` (local PruebasFirplak; Vercel vacía).
+
+## [2026-12-16] migracion | picking-traslados: lectura de SAP (lista de picking y transferencia)
+
+- `$metadata` y un caso real (solicitud → lista de picking → transferencia) leídos por Service Layer, solo lectura. Sin ubicaciones ni lotes en los almacenes. Cuerpos de escritura propuestos en la ficha; se prueban en PruebasFirplak con aprobación del desarrollador.
+
+## [2026-12-16] migracion | picking-traslados: prueba de escritura en PruebasFirplak
+
+- Aprobada por el desarrollador. Las tres operaciones funcionaron con el código de la app (`src/lib/sap/escritura.ts`): lista de picking 44418, picking efectuado y transferencia 145344. SAP cerró la lista y la solicitud 73489 solo.
+- La transferencia exige la tasa de cambio del día (PruebasFirplak no tiene tasas después del 2026-10-30; la prueba se fechó ese día). Lecciones nuevas en la sección SAP.
+
+## [2026-12-16] migracion | picking-traslados: pantallas de Solicitudes y Picking
+
+- Solicitudes abiertas de SAP con selección, revisión del picking por pasillo, generación (crea la lista de picking en SAP), lista de pickings y detalle con confirmación de lo separado (efectúa el picking en SAP). Columna nueva `picking_lineas.sap_linea`.
+
+## [2026-12-16] decision | picking-traslados: todo en PruebasFirplak hasta confirmar el proceso
+
+- Local y Vercel apuntan a PruebasFirplak (lectura y escritura). Aviso de entorno de pruebas en todas las pantallas del módulo. El paso a Firplak_SA es cambiar `SAP_COMPANY_DB` y `SAP_ESCRITURA_COMPANIA` cuando el desarrollador lo confirme.
+
+## [2026-12-16] feature | picking-traslados: entrega con firma, historial y pasillos
+
+- Pantallas nuevas: entrega con firma en pantalla (crea en SAP una transferencia por solicitud), historial de entregas con la firma descifrada y reintento, pasillos y almacenes (catálogo editable y plantas por almacén), anulación de picking con motivo.
+- Regla de planta: quien recibe debe ser de una planta asignada al almacén de destino (`picking_almacen_plantas`). Asignación inicial propuesta por nombre del almacén, pendiente de confirmar.
+- En PruebasFirplak, la app copia la tasa USD del día desde Firplak_SA antes de transferir (`tasa.pruebas`, aprobada por el desarrollador).
+
+## [2026-12-16] sap | PruebasFirplak: periodo 2026-12 desbloqueado
+
+- Aprobado por el desarrollador. El agente cambió el periodo contable 2026-12 de PruebasFirplak de `ltLocked` a `ltUnlocked` (`CompanyService_UpdateFinancePeriod`) para poder crear transferencias de prueba con fecha de hoy. Firplak_SA no se tocó.
+
+## [2026-12-23] feature | picking-traslados: revisión de stock antes de generar el picking
+
+- Antes de crear la lista de picking, la app revisa el stock del almacén de origen y lista los artículos que no alcanzan. El error de SAP «Released quantity exceeds available quantity» sale en español.
+- Tiempos de espera más largos con SAP: lecturas 120 s, escrituras 180 s; `maxDuration = 300` en las páginas que escriben.
+- PruebasFirplak: con aprobación del desarrollador, entrada de mercancías 1258730 en MP-01 para tener stock de la solicitud 73649. Firplak_SA no se tocó.
+
+## [2026-12-29] decision | picking-traslados: liberar solo lo que haya
+
+- Decisión del desarrollador: si el almacén de origen no tiene stock suficiente, el picking libera solo lo disponible (primero la solicitud más antigua); lo que no tiene stock queda por fuera. Columna nueva `picking_lineas.cantidad_pendiente` (migración `20261229_logistica_picking_pendiente_sap.sql`).
