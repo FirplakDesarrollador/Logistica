@@ -77,23 +77,25 @@ export default function EditarPersona({ email, nombre, permisos = [], esAdmin = 
               return (
                 <fieldset key={modulo} className={`admin-modulo${dados ? " activo" : ""}`}>
                   <legend className="sr-only">{modulo}</legend>
-                  <div className="admin-modulo-encabezado" aria-hidden="true">
-                    <strong>{modulo}</strong>
-                    <small>{dados ? `${dados} de ${acciones.length}` : "Sin acceso"}</small>
+                  <div className="admin-modulo-lado">
+                    <strong aria-hidden="true">{modulo}</strong>
+                    <span className={`admin-modulo-estado${dados ? " activo" : ""}`}>{dados ? `${dados} de ${acciones.length} acciones` : "Sin acceso"}</span>
+                    <button type="button" className="admin-modulo-todo" onClick={() => {
+                      const s2 = new Set(marcados);
+                      for (const p of acciones) { if (todos) s2.delete(p.permiso); else s2.add(p.permiso); }
+                      setMarcados(s2);
+                    }}>
+                      {todos ? "Quitar todo" : "Dar todo"}<span className="sr-only"> en {modulo}</span>
+                    </button>
                   </div>
-                  <button type="button" className="admin-modulo-todo" onClick={() => {
-                    const s2 = new Set(marcados);
-                    for (const p of acciones) { if (todos) s2.delete(p.permiso); else s2.add(p.permiso); }
-                    setMarcados(s2);
-                  }}>
-                    {todos ? "Quitar todo" : "Todo"}<span className="sr-only"> en {modulo}</span>
-                  </button>
-                  {acciones.map((p) => (
-                    <label key={p.permiso} className="form-casilla">
-                      <input type="checkbox" name="permisos" value={p.permiso} checked={marcados.has(p.permiso)} onChange={(e) => cambiar(p.permiso, e.target.checked)} />
-                      <span><strong>{p.accion}</strong><small>{p.descripcion}</small></span>
-                    </label>
-                  ))}
+                  <div className="admin-modulo-acciones">
+                    {acciones.map((p) => (
+                      <label key={p.permiso} className={`admin-accion${marcados.has(p.permiso) ? " marcada" : ""}`}>
+                        <input type="checkbox" name="permisos" value={p.permiso} checked={marcados.has(p.permiso)} onChange={(e) => cambiar(p.permiso, e.target.checked)} />
+                        <span><strong>{p.accion}</strong><small>{p.descripcion}</small></span>
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
               );
             })}

@@ -100,7 +100,7 @@ a.datos-pagina-boton:hover { background: var(--navy-50); }
 @media (min-width: 640px) { .registro-eliminar { flex-direction: row; justify-content: space-between; text-align: left; } }
 
 /* ── Diálogo modal (<dialog>) ── */
-.dialogo { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); color: var(--color-text); margin: auto; max-width: min(520px, calc(100vw - 2 * var(--space-4))); padding: 0; width: 100%; }
+.dialogo { background: var(--color-surface); text-align: left; white-space: normal; border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); color: var(--color-text); margin: auto; max-width: min(520px, calc(100vw - 2 * var(--space-4))); padding: 0; width: 100%; }
 .dialogo::backdrop { background: var(--color-overlay); }
 .dialogo[open] { animation: fade-in var(--duration-base) var(--ease-out); }
 .dialogo-cuerpo { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); }
