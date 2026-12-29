@@ -1,5 +1,5 @@
-// Catálogo de permisos de Logística: «<módulo>.<acción>». Se otorgan a perfiles (logistica.perfil_permisos)
-// y los perfiles a personas. Los administradores tienen todos. Ver supabase/migrations/20261203_logistica_permisos.sql
+// Catálogo de permisos de Logística: «<módulo>.<acción>». Se dan a cada persona por módulo y acción
+// (logistica.usuario_permisos, desde el 2026-12-29). Los administradores tienen todos. Ver supabase/migrations/20261203_logistica_permisos.sql
 // y llm-wiki/decisiones/ADR-003-permisos.md. Al agregar un módulo o una acción, se agrega aquí.
 
 export type DefinicionPermiso = { permiso: string; modulo: string; accion: string; descripcion: string };
@@ -20,9 +20,20 @@ export const CATALOGO_PERMISOS: DefinicionPermiso[] = [
 
 export const PERMISOS_VALIDOS = new Set(CATALOGO_PERMISOS.map((p) => p.permiso));
 
-export type Acceso = { esAdmin: boolean; perfiles: string[]; permisos: Set<string> };
+export type Acceso = { esAdmin: boolean; permisos: Set<string> };
 
-export const SIN_ACCESO: Acceso = { esAdmin: false, perfiles: [], permisos: new Set() };
+export const SIN_ACCESO: Acceso = { esAdmin: false, permisos: new Set() };
+
+/** Módulos del catálogo con sus acciones, en orden (para la pantalla de permisos). */
+export const PERMISOS_POR_MODULO = CATALOGO_PERMISOS.reduce<{ modulo: string; permisos: DefinicionPermiso[] }[]>((acc, p) => {
+  const grupo = acc.find((g) => g.modulo === p.modulo);
+  if (grupo) grupo.permisos.push(p);
+  else acc.push({ modulo: p.modulo, permisos: [p] });
+  return acc;
+}, []);
+
+/** Permiso para entrar a un módulo: el «.consultar» del mismo prefijo. */
+export const permisoConsultar = (permiso: string) => `${permiso.split(".")[0]}.consultar`;
 
 export function puede(acceso: Acceso, permiso: string) {
   return acceso.esAdmin || acceso.permisos.has(permiso);

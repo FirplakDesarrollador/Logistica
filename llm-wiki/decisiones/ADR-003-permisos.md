@@ -1,13 +1,16 @@
 ---
 status: active
-updated: 2026-12-03
+updated: 2026-12-29
 sources:
   - ../../supabase/migrations/20261203_logistica_permisos.sql
   - ../../supabase/migrations/20261203_logistica_permisos_rls.sql
+  - ../../supabase/migrations/20261229_logistica_permisos_por_persona.sql
   - ../../src/lib/auth/permisos.ts
 ---
 
-# ADR-003: Permisos por perfil y acción
+# ADR-003: Permisos por módulo y acción
+
+> **Cambio del 2026-12-29** (decisión del desarrollador: «que no sean por roles, que sean por módulos»): ya no hay perfiles. A cada persona se le marcan, en cada módulo, las acciones que puede hacer (`logistica.usuario_permisos`). La migración `20261229_logistica_permisos_por_persona.sql` copió a cada persona los permisos que le daban sus perfiles (8 permisos de 2 personas, verificados iguales antes y después), así que nadie perdió acceso. `tiene_permiso()` y `permisos_sesion()` leen la tabla nueva y el RLS de todas las tablas cambió con ellas. Dar una acción incluye el «Consultar» del módulo. Motivo obligatorio e historial (`dar_permiso`, `retirar_permiso`) siguen igual. Las tablas de perfiles se conservan sin uso para volver atrás; la pestaña Perfiles salió de `/admin/permisos`. Lo de abajo describe el diseño original con perfiles.
 
 ## Contexto
 

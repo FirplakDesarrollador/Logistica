@@ -41,7 +41,7 @@ export function SinAcceso({ texto }: { texto?: string }) {
     <section className="billing-panel">
       <EstadoVacio
         titulo="No tienes acceso a esta sección"
-        texto={texto ?? "Pídele al administrador de la plataforma que te asigne el perfil que corresponde a tu cargo."}
+        texto={texto ?? "Pídele al administrador de la plataforma que te dé permiso para este módulo."}
         accion={<Link className="billing-secondary-button" href="/"><Lock size={15} aria-hidden="true" /> Volver al inicio</Link>}
       />
     </section>

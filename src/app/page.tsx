@@ -60,7 +60,7 @@ export default async function PortalPage() {
               <BrandPeak className="brand-peak" />
               {modulos.length === 0 ? <FileSpreadsheet size={28} aria-hidden="true" /> : <Lock size={28} aria-hidden="true" />}
               <h3>{modulos.length === 0 ? "Aún no hay módulos publicados" : "Todavía no tienes módulos asignados"}</h3>
-              <p>{modulos.length === 0 ? "El primer módulo aparecerá aquí cuando se migre el primer Excel de Logística." : "Pídele al administrador de la plataforma que te asigne el perfil de tu cargo. Tu ingreso ya quedó registrado."}</p>
+              <p>{modulos.length === 0 ? "El primer módulo aparecerá aquí cuando se migre el primer Excel de Logística." : "Pídele al administrador de la plataforma que te dé los permisos de los módulos que usas. Tu ingreso ya quedó registrado."}</p>
             </div>
           ) : (
             <div className="access-grid">

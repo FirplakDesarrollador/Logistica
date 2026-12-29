@@ -13,8 +13,8 @@ export const obtenerAcceso = cache(async (): Promise<Acceso> => {
     console.error("No se pudieron leer los permisos", error.code, error.message);
     return SIN_ACCESO;
   }
-  const d = (data ?? {}) as { es_admin?: boolean; perfiles?: string[]; permisos?: string[] };
-  return { esAdmin: Boolean(d.es_admin), perfiles: d.perfiles ?? [], permisos: new Set(d.permisos ?? []) };
+  const d = (data ?? {}) as { es_admin?: boolean; permisos?: string[] };
+  return { esAdmin: Boolean(d.es_admin), permisos: new Set(d.permisos ?? []) };
 });
 
 /** Para Server Actions y rutas API: true si la sesión tiene el permiso. */
